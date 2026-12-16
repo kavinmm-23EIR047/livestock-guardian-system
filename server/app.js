@@ -55,7 +55,8 @@ export function createApp() {
 
   // ---------- devices ----------
   const deviceLimiter = rateLimit({
-    windowMs: 60e3, limit: 240, standardHeaders: 'draft-8', legacyHeaders: false,
+    windowMs: 60e3, limit: 1200, // one key can serve many Wi-Fi collars
+    standardHeaders: 'draft-8', legacyHeaders: false,
     keyGenerator: (req) => sha256(str(req.get('x-device-key'), 100) || `ip:${req.ip}`),
     validate: { keyGeneratorIpFallback: false },
     message: { error: 'Too many requests from this gateway.' },

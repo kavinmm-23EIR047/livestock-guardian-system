@@ -4,7 +4,7 @@ import { ArrowRight, Download, TriangleAlert } from 'lucide-react';
 import { LanguagePicker } from '@/components/language';
 import { cx, useAction } from '@/components/ui';
 import { tr } from '@/lib/i18n';
-import { CONFIG, DEVICES, FLOW, LIMITS, PARTS, PROBLEMS, SAFETY, SERIAL, STEPS, wiringLayout, wiringRows } from '@/shared/hardware';
+import { CHOICE, CONFIG, DEVICES, FLOW, LIMITS, LINKS, PARTS, PROBLEMS, SAFETY, SERIAL, STEPS, wiringLayout, wiringRows } from '@/shared/hardware';
 
 export function HardwarePdfButton({ className = 'btn btn-go' }) {
   const [run, busy] = useAction();
@@ -44,7 +44,7 @@ function Wiring({ device }) {
   );
 }
 
-function Rows({ head, rows, code }) {
+function Rows({ head, rows }) {
   return (
     <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={head.join(', ')}>
       <table className="w-full min-w-[560px] text-left text-[15px]">
@@ -52,7 +52,7 @@ function Rows({ head, rows, code }) {
         <tbody>
           {rows.map((r) => (
             <tr key={r.join()} className="border-b border-line align-top">
-              {r.map((c, i) => <td key={i} className={cx('py-3 pr-6', i === 0 && 'font-medium text-navy', i === 0 && code && 'font-mono text-sm')}>{c}</td>)}
+              {r.map((c, i) => <td key={i} className={cx('py-3 pr-6', i === 0 && 'font-medium text-navy')}>{c}</td>)}
             </tr>
           ))}
         </tbody>
@@ -61,7 +61,7 @@ function Rows({ head, rows, code }) {
   );
 }
 
-const CONTENTS = [['connects', 'How it connects'], ['parts', 'Parts'], ['collar', 'Collar wiring'], ['gateway', 'Gateway wiring'], ['setup', 'Setup'], ['config', 'Settings'], ['faults', 'Fault finding']];
+const CONTENTS = [['connects', 'How it connects'], ['parts', 'Parts'], ['collar', 'Collar wiring'], ['gateway', 'Gateway wiring'], ['software', 'Software to hardware'], ['setup', 'Step by step'], ['config', 'Settings'], ['check', 'Check'], ['faults', 'Fault finding']];
 
 function Section({ id, title, intro, children }) {
   return (
@@ -123,6 +123,11 @@ export default function HardwareGuide() {
           </Section>
         ))}
 
+        <Section id="software" title="Connect the software to the hardware" intro="Everything is wireless and set up from your phone and this website. First choose how your collars connect.">
+          <div className="mb-10"><Rows head={['Type', 'Use it for', 'Good to know']} rows={CHOICE} /></div>
+          <Rows head={['Link', 'What joins them', 'How to see that it works']} rows={LINKS} />
+        </Section>
+
         <Section id="setup" title="Connect it, step by step">
           <ol className="grid gap-7">
             {STEPS.map(([name, text], i) => (
@@ -134,12 +139,12 @@ export default function HardwareGuide() {
           </ol>
         </Section>
 
-        <Section id="config" title="Values for config.h">
-          <Rows code head={['Setting', 'Device', 'What to enter']} rows={CONFIG} />
+        <Section id="config" title="Values for the setup page" intro="The page shows only the fields that your device type needs.">
+          <Rows head={['Field', 'Device', 'What to enter']} rows={CONFIG} />
         </Section>
 
-        <Section id="check" title="Check that it works" intro="Open the Serial Monitor at 115200 baud. These lines mean the device is working.">
-          <Rows code head={['Message', 'Meaning']} rows={SERIAL} />
+        <Section id="check" title="Check that it works" intro="The small light on the ESP32 shows what the device is doing.">
+          <Rows head={['Light', 'Meaning']} rows={SERIAL} />
         </Section>
 
         <Section id="faults" title="Fault finding">

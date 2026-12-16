@@ -63,7 +63,7 @@ export const SCHEMA = {
     ],
   },
   gateways: {
-    label: 'LoRa gateways', singular: 'gateway', module: 'devices', title: 'name',
+    label: 'Gateways and keys', singular: 'gateway', module: 'devices', title: 'name',
     fields: [
       f('name', 'Gateway name', 'text', { required: true, unique: true, list: true }),
       ref('farmId', 'Farm', 'farms', { required: true, list: true, filter: true }),
@@ -73,7 +73,7 @@ export const SCHEMA = {
   sensors: {
     label: 'Cattle sensor nodes', singular: 'sensor node', module: 'devices', title: 'nodeId',
     fields: [
-      f('nodeId', 'Node ID', 'text', { required: true, unique: true, list: true, pattern: '^[A-Za-z0-9_-]{1,24}$', hint: 'Must match NODE_ID in the ESP32 firmware, for example LG-001' }),
+      f('nodeId', 'Node ID', 'text', { required: true, unique: true, list: true, pattern: '^[A-Za-z0-9_-]{1,24}$', hint: 'Must match the collar ID on the device setup page, for example LG-001' }),
       ref('animalId', 'Fitted to', 'animals', { list: true, unique: true, onDelete: 'clear', hint: 'One node per animal' }),
       f('notes', 'Notes', 'textarea'),
     ],

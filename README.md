@@ -63,15 +63,20 @@ Translations are in `locales/app.txt` and `locales/home.txt`, one phrase per lin
 
 ## Connect the sensors
 
-1. In **IoT device management**, create a LoRa gateway key. The key is shown once.
-2. Give the gateway the server address and that key.
-3. When a node is heard for the first time it appears as unassigned. Fit it to an animal on the same page.
+Everything is set up from the website and a phone, without Arduino. Open **IoT device management > Connect a device** and follow the steps.
+
+- **Wi-Fi collar:** sends straight to the website. For animals inside the farm Wi-Fi.
+- **LoRa gateway and LoRa collars:** for animals outside the Wi-Fi range. Only the gateway needs Wi-Fi.
+
+A blank ESP32 needs the program once by USB, from Chrome or Edge with **Install on ESP32**. After that the device opens a hotspot (`Livestock-XXXXXX`, password `farmsetup`) with a setup page for the Wi-Fi, the device key and the collar ID. Hold its BOOT button for 5 seconds to open the page again.
+
+A new collar appears by itself as unassigned. Fit it to an animal under **Sensor nodes**.
 
 ### Hardware
 
 The full guide with wiring diagrams and a PDF is on the website at `/hardware`. Its text is in `shared/hardware.js`.
 
-Every node and the gateway use an ESP32 and an SX127x LoRa module. Use a LoRa module and frequency that are allowed in your country.
+Every device uses an ESP32. The gateway and LoRa collars also need an SX127x LoRa module; Wi-Fi collars do not. Use a LoRa module and frequency that are allowed in your country.
 
 | Part | ESP32 pin |
 | --- | --- |
@@ -87,14 +92,16 @@ Connect the ground of every part together. LoRa modules run on 3.3 V only, and n
 
 ### Firmware
 
-1. Install the Arduino IDE, the **esp32** boards package by Espressif, and these libraries: LoRa (Sandeep Mistry), OneWire, DallasTemperature, DHT sensor library, TinyGPSPlus, ArduinoJson 7.
-2. In `firmware/lora_gateway`, copy `config.example.h` to `config.h`. Enter the Wi-Fi details, `SERVER_URL`, `DEVICE_KEY` and your own `LORA_SECRET`. The certificates for `https://` addresses on Render and most other hosts are in `root_ca.h`.
-3. In `firmware/cattle_node`, do the same with the **same** `LORA_SECRET` and a different `NODE_ID` for each animal.
-4. Choose the board **ESP32 Dev Module** and upload. The Serial Monitor at 115200 baud shows each packet.
+One program, `firmware/livestock_device`, covers all three device types. The website installs the built files in `public/firmware`. Only developers who change the program need to build it again:
 
-The gateway keeps up to 600 readings in memory while the internet is down. They are lost if it loses power. LoRa packets are signed, so other people's nodes are ignored, but they are not encrypted.
+1. Install `arduino-cli`, the esp32 boards package and the libraries named at the top of the sketch.
+2. Change `FIRMWARE_VERSION`, then run `bash tools/build-firmware.sh`.
 
-If you replace or fully erase a node and reuse its `NODE_ID`, restart the gateway. Until then it ignores the node as a repeated packet.
+`DEFAULT_SERVER` in the sketch is the address devices use unless another one is entered under **Advanced**. Certificates for Render and most other hosts are in `root_ca.h`.
+
+A Wi-Fi collar and the gateway keep up to 600 readings in memory while they are offline. They are lost if it loses power. LoRa packets are signed, so other people's nodes are ignored, but they are not encrypted.
+
+If you replace or fully erase a node and reuse its collar ID, restart the gateway. Until then it ignores the node as a repeated packet.
 
 The heart-rate reading depends heavily on sensor contact. Compare it with a manual count before relying on its alerts.
 

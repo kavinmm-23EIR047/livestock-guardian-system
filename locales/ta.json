@@ -654,6 +654,8 @@
  "The heart beats at the last heart rate the collar sent. This is not an ECG.": "பட்டை கடைசியாக அனுப்பிய இதயத் துடிப்பின் வேகத்தில் இதயம் துடிக்கிறது. இது ECG அல்ல.",
  "Gateway": "கேட்வே",
  "Demo farm": "மாதிரிப் பண்ணை",
+ "Connect a device": "சாதனத்தை இணைக்கவும்",
+ "Gateways and keys": "கேட்வேகள் மற்றும் விசைகள்",
  "How it works": "எப்படி வேலை செய்கிறது",
  "Features": "வசதிகள்",
  "Hardware": "சாதனங்கள்",

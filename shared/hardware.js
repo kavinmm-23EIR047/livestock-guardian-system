@@ -1,9 +1,12 @@
 // The hardware guide. The /hardware page and its PDF are both drawn from this file.
-// Pins must match firmware/*/config.example.h.
+// Pins must match firmware/livestock_device/livestock_device.ino.
+
+/** Password of the hotspot that a device opens for its setup. Same as SETUP_PASSWORD in the firmware. */
+export const SETUP_PASSWORD = 'farmsetup';
 
 export const FLOW = [
-  ['Collar', 'ESP32 with sensors', 'LoRa radio'],
-  ['Gateway', 'ESP32 at the farm', 'Wi-Fi, HTTPS'],
+  ['Collar', 'ESP32 with sensors', 'Wi-Fi or LoRa'],
+  ['Gateway', 'Only for LoRa collars', 'Wi-Fi, HTTPS'],
   ['Server', 'Checks the device key', 'Secure link'],
   ['Your Firebase', 'Stores the readings', 'Live updates'],
   ['Website', 'Health, map and alerts'],
@@ -17,7 +20,7 @@ const LORA = {
 
 export const DEVICES = [
   {
-    id: 'collar', name: 'Cattle collar', about: 'One for each animal. Reads every sensor and sends one signed radio packet about once a minute.',
+    id: 'collar', name: 'Cattle collar', about: 'One for each animal. Reads every sensor about once a minute. A Wi-Fi collar is wired the same but has no LoRa module.',
     left: [
       LORA,
       { name: 'GPS module', note: 'TX and RX cross over.', pins: [['VCC', '3.3 V'], ['GND', 'GND'], ['TX', 'GPIO 16'], ['RX', 'GPIO 17']] },
@@ -30,14 +33,14 @@ export const DEVICES = [
     ],
   },
   {
-    id: 'gateway', name: 'Farm gateway', about: 'One for the farm. Receives every collar and sends the readings over Wi-Fi. Power it from a 5 V USB adapter.',
+    id: 'gateway', name: 'Farm gateway', about: 'Only needed for LoRa collars. One for the farm. Receives every collar and sends the readings over Wi-Fi. Power it from a 5 V USB adapter.',
     left: [LORA], right: [],
   },
 ];
 
 export const PARTS = [
   ['ESP32 Dev Module', '1 per collar, 1 for the gateway', 'Reads the sensors, or receives the collars'],
-  ['LoRa module SX127x with antenna', '1 per collar, 1 for the gateway', 'Long-range radio. Use a frequency allowed in your country'],
+  ['LoRa module SX127x with antenna', '1 per LoRa collar, 1 for the gateway', 'Not needed for Wi-Fi collars. Use a frequency allowed in your country'],
   ['DS18B20 probe and 4.7k resistor', '1 per collar', 'Body temperature'],
   ['Analog pulse sensor', '1 per collar', 'Heart rate'],
   ['DHT22 or DHT11', '1 per collar', 'Air temperature and humidity'],
@@ -56,52 +59,67 @@ export const SAFETY = [
   'Keep the collar dry, light and smooth, and check the skin under it every day.',
 ];
 
+/** The two ways a collar can connect. */
+export const CHOICE = [
+  ['Wi-Fi collar', 'Animals that stay in the shed or yard, inside the farm Wi-Fi', 'No gateway. Readings wait in the collar while it is out of range'],
+  ['LoRa collar and gateway', 'Animals that graze outside the Wi-Fi range', 'One gateway in the Wi-Fi receives all LoRa collars by radio'],
+];
+
+/** How each part finds the next one: link, what joins them, how to see that it works. */
+export const LINKS = [
+  ['Phone to device', `The hotspot of the device, Livestock-XXXXXX, password ${SETUP_PASSWORD}`, 'The setup page opens on the phone'],
+  ['LoRa collar to gateway', 'LoRa radio. Farm radio password, LoRa module and range are the same on both', 'The collar appears under Sensor nodes'],
+  ['Wi-Fi collar or gateway to website', 'Your farm Wi-Fi, and the device key that tells the website which farm it is', 'The device is shown online on the website'],
+  ['Website to your Firebase', 'The Firebase project you connected after login', 'Your readings appear in that Firebase project'],
+  ['Collar to animal', 'The collar ID. You choose the animal for it on the website', 'Live readings appear under Live health monitoring'],
+];
+
 export const STEPS = [
-  ['Prepare the Arduino IDE', 'Install the esp32 boards package by Espressif. Add the libraries LoRa (Sandeep Mistry), OneWire, DallasTemperature, DHT sensor library, TinyGPSPlus and ArduinoJson 7.'],
-  ['Create the gateway on the website', 'Log in and open IoT device management, LoRa gateways. Add a gateway and press Create key. Copy DEVICE_KEY and SERVER_URL: the key is shown only once.'],
-  ['Set up the gateway', 'In firmware/lora_gateway, copy config.example.h to config.h and fill in the values below. Choose the board ESP32 Dev Module and upload.'],
-  ['Set up each collar', 'In firmware/cattle_node, copy config.example.h to config.h. Use the same LORA_SECRET as the gateway and a different NODE_ID for each animal. Upload.'],
-  ['Switch on and check', 'Open the Serial Monitor at 115200 baud. The gateway prints one line for each packet, and the collar appears under Sensor nodes by itself.'],
-  ['Fit the collar to an animal', 'Edit the new node on the website and choose the animal. Readings are stored from that moment.'],
+  ['Connect your Firebase', 'Log in to the website as the farm owner and connect your own Firebase project. Add your farm. The demo farm does not accept real devices.'],
+  ['Open the connect page', 'Open IoT device management, Connect a device. Choose a Wi-Fi collar, the gateway or a LoRa collar. With LoRa, set up the gateway first.'],
+  ['Create a device key', 'Press Create device key and copy it. It is shown only once. LoRa collars do not need a key.'],
+  ['New ESP32 only: install the program', 'Connect the ESP32 to a computer with a USB data cable, open the page in Chrome or Edge and press Install on ESP32. This is needed once for each ESP32. If no port is listed, install the CP210x or CH340 driver. If it does not start, hold the BOOT button.'],
+  ['Join the device with your phone', `Switch the device on. Its light blinks fast. On your phone join the Wi-Fi Livestock-XXXXXX with the password ${SETUP_PASSWORD}. The setup page opens by itself, or open http://192.168.4.1.`],
+  ['Fill in the setup page', 'Choose the device type and enter the values below. Press Save and connect. If something is wrong, the hotspot opens again and the page shows the reason.'],
+  ['Choose the animal', 'The collar appears on the website under Sensor nodes within about two minutes. Edit it and choose the animal. Readings are stored in your Firebase from that moment, and alerts start to work.'],
 ];
 
 export const CONFIG = [
-  ['WIFI_SSID, WIFI_PASSWORD', 'Gateway', 'Your farm Wi-Fi. The ESP32 uses 2.4 GHz only'],
-  ['SERVER_URL', 'Gateway', 'Shown with the device key. No slash at the end'],
-  ['DEVICE_KEY', 'Gateway', 'Starts with lgs_. Identifies your farm'],
-  ['LORA_SECRET', 'Both, identical', 'Your own text of 16 or more random characters'],
-  ['LORA_FREQUENCY', 'Both, identical', '865.5E6 in India, with an 865-867 MHz module'],
-  ['LORA_SPREADING_FACTOR', 'Both, identical', '9 is the default. 12 reaches further but is slower'],
-  ['NODE_ID', 'Collar', 'Different for each animal, for example LG-001'],
-  ['SEND_INTERVAL_SECONDS', 'Collar', '60 is the default'],
+  ['Wi-Fi name and password', 'Wi-Fi collar, gateway', 'Your farm Wi-Fi. The ESP32 uses 2.4 GHz only'],
+  ['Device key', 'Wi-Fi collar, gateway', 'From the website. Starts with lgs_'],
+  ['Farm radio password', 'Gateway, LoRa collar', 'Your own text of 16 or more characters. The same on all of them'],
+  ['LoRa module', 'Gateway, LoRa collar', 'The same on all. 865.5 MHz in India, with an 865-867 MHz module'],
+  ['Collar ID', 'All collars', 'Different for each animal, for example LG-001'],
+  ['Sensors fitted', 'All collars', 'Switch off the sensors you did not connect'],
+  ['Advanced', 'All', 'Server address, seconds between readings and LoRa range'],
 ];
 
 export const SERIAL = [
-  ['Node LG-001 ready', 'The collar found its LoRa module.'],
-  ['Gateway listening', 'The gateway found its LoRa module.'],
-  ['LG-001 seq 101, -82 dBm, 0 waiting', 'A collar was received, and nothing is waiting to be uploaded.'],
+  ['Blinks fast', 'Setup is open. Join the hotspot with your phone.'],
+  ['One short flash', 'Readings reached the website, or a LoRa collar sent its radio packet.'],
+  ['Stays off for minutes', 'No connection. Check the Wi-Fi and the power, then open the setup page.'],
 ];
 
 export const PROBLEMS = [
-  ['LoRa module not found, check wiring', 'Check 3.3 V, GND and the six signal wires of the LoRa module.'],
-  ['Ignored packet with wrong signature', 'LORA_SECRET is different on the collar and the gateway.'],
-  ['The gateway receives nothing', 'The frequency and spreading factor must be the same on both. Check both antennas, then test at 5 metres.'],
-  ['Upload failed: 401', 'DEVICE_KEY is wrong or was replaced. Create a new key and upload the firmware again.'],
-  ['Upload failed: 403', 'The farm account is suspended, or its Firebase is not connected.'],
-  ['Upload failed: 410', 'The gateway was deleted on the website. Add it again.'],
-  ['Upload failed: a negative number', 'No connection to the server. Check the Wi-Fi and SERVER_URL.'],
+  ['Wrong value, or the Wi-Fi changed', 'Hold the BOOT button for 5 seconds while the device runs. The setup page opens again and keeps the saved values.'],
+  ['"Could not join the Wi-Fi"', 'Check the name and password. The network must be 2.4 GHz.'],
+  ['"The website did not accept the device key"', 'The key was replaced or deleted. Create a new one and enter it on the setup page.'],
+  ['"The farm account is not active"', 'Connect your Firebase on the website first.'],
+  ['"The website did not answer"', 'Check the internet connection, then the server address under Advanced.'],
+  ['"The LoRa module was not found"', 'Check 3.3 V, GND and the six signal wires of the LoRa module.'],
+  ['A LoRa collar does not appear', 'Radio password, LoRa module and range must be the same as on the gateway. Check both antennas, then test at 5 metres.'],
   ['Body temperature fault', 'The DS18B20 is disconnected or its 4.7k resistor is missing.'],
   ['No heart rate', 'The sensor must touch skin and stay still for about 12 seconds.'],
   ['No position', 'GPS needs open sky. The first fix can take several minutes.'],
-  ['A replaced collar is ignored', 'Restart the gateway after you reuse a NODE_ID.'],
+  ['A replaced collar is ignored', 'Restart the gateway after you reuse a collar ID.'],
 ];
 
 export const LIMITS = [
   ['Reading interval', 'About 60 seconds for each collar'],
-  ['Internet down', 'The gateway keeps the last 600 readings and sends them later. They are lost if it loses power'],
+  ['Out of range or internet down', 'A Wi-Fi collar and the gateway keep the last 600 readings and send them later. They are lost if the power goes'],
   ['Device offline alert', 'After 15 minutes without data. You can change this in Settings'],
-  ['Security', 'Radio packets are signed, not encrypted. The gateway uses HTTPS and its own device key'],
-  ['Battery', 'The collar firmware does not sleep between readings. Measure the battery life before you fit a herd'],
+  ['Security', 'The website is reached over HTTPS with a device key. Radio packets are signed, not encrypted'],
+  ['Battery', 'The collar does not sleep between readings, and Wi-Fi uses more power than LoRa. Measure the battery life before you fit a herd'],
   ['Health alerts', 'A warning aid only. Heart rate depends on sensor contact. Always check the animal and call a vet'],
 ];
 
