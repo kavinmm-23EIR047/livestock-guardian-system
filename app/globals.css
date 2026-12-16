@@ -1,0 +1,148 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter Variable', 'Noto Sans Tamil Variable', 'Noto Sans Devanagari Variable', 'Noto Sans Telugu Variable', 'Noto Sans Kannada Variable', 'Noto Sans Malayalam Variable', system-ui, sans-serif;
+  --font-cond: 'Inter Variable', 'Noto Sans Tamil Variable', 'Noto Sans Devanagari Variable', 'Noto Sans Telugu Variable', 'Noto Sans Kannada Variable', 'Noto Sans Malayalam Variable', system-ui, sans-serif;
+
+  --color-navy: #0b1f3a;
+  --color-navy-2: #17325c;
+  --color-navy-3: #a9bbd4;
+  --color-ink: #14233a;
+  --color-soft: #52637a;
+  --color-mist: #f1f4f7;
+  --color-line: #d8e0e9;
+  --color-field: #1e7f4f;
+  --color-field-dark: #166340;
+  --color-field-pale: #e4f3ea;
+  --color-tag: #f7c52b;
+  --color-tag-edge: #d9a406;
+  --color-danger: #b42318;
+  --color-danger-pale: #fdecea;
+  --color-warn: #8f4e00;
+  --color-warn-pale: #fdf1dc;
+  --color-sky: #2f6fd0;
+  --color-sky-pale: #e6effb;
+}
+
+@layer base {
+  body { @apply bg-mist text-ink font-sans text-sm leading-normal antialiased; }
+  h1, h2, h3 { @apply font-cond font-semibold text-navy tracking-[-0.02em]; text-wrap: balance; }
+  button, select, [role='button'] { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--color-sky); outline-offset: 2px; }
+  ::selection { background: var(--color-tag); color: var(--color-navy); }
+}
+
+@layer components {
+  .panel { @apply bg-white border border-line rounded-2xl min-w-0; }
+  .overflow-x-auto { position: relative; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-4 h-10 font-medium text-sm border border-line bg-white text-navy whitespace-nowrap; }
+  .btn:hover:not(:disabled) { @apply bg-mist; }
+  .btn:disabled { @apply opacity-55; }
+  .btn-go { @apply bg-field border-field text-white; }
+  .btn-go:hover:not(:disabled) { @apply bg-field-dark; }
+  .btn-stop { @apply bg-danger border-danger text-white; }
+  .btn-stop:hover:not(:disabled) { @apply bg-danger opacity-90; }
+  .btn-small { @apply h-8 px-3 text-[13px]; }
+  .icon-btn { @apply inline-flex items-center justify-center size-9 rounded-full text-soft; }
+  .icon-btn:hover { @apply bg-mist text-navy; }
+  .input { @apply w-full h-10 rounded-xl border border-line bg-white px-3 text-sm text-ink; }
+  .input::placeholder { color: #7a899c; }
+  textarea.input { @apply h-auto py-2; }
+  .link { @apply text-field font-medium underline underline-offset-2; }
+
+  /* Ear tag: how every animal is identified across the product. */
+  .ear-tag {
+    @apply inline-flex items-center font-cond font-semibold text-navy whitespace-nowrap leading-none;
+    background: var(--color-tag);
+    border-bottom: 2px solid var(--color-tag-edge);
+    border-radius: 9px 4px 4px 9px;
+    padding: 5px 8px 4px 17px;
+    position: relative;
+  }
+  .ear-tag::before {
+    content: '';
+    position: absolute;
+    left: 6px;
+    top: 50%;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--color-navy);
+    transform: translateY(-50%);
+  }
+  .ear-tag-big { font-size: 30px; padding: 12px 20px 10px 40px; border-radius: 20px 8px 8px 20px; border-bottom-width: 4px; }
+  .ear-tag-big::before { width: 13px; height: 13px; left: 15px; }
+
+  /* Rounded switch used for tabs and filters. */
+  .seg { @apply flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-[#e4eaf0] p-1; }
+  .seg button { @apply h-8 shrink-0 whitespace-nowrap rounded-full px-4 font-medium text-soft; }
+  .seg button:hover { @apply text-navy; }
+  .seg button:is([aria-selected='true'], [aria-pressed='true']) { @apply bg-white text-navy shadow-sm; }
+
+  /* The public pages keep their own button shape. */
+  .site { font-size: 15px; }
+  .site .btn { @apply rounded-md font-semibold; }
+  .site .btn:not(.text-base) { font-size: 15px; }
+
+  table.grid-table { @apply w-full text-left; }
+  .grid-table th { @apply font-medium text-[13px] text-soft px-3 py-3 border-b border-line whitespace-nowrap bg-white; }
+    .grid-table :is(th, td):first-child { @apply pl-5; }
+  .grid-table :is(th, td):last-child { @apply pr-5; }
+  .grid-table td { @apply px-3 py-3 border-b border-line align-middle; }
+  .grid-table tbody tr:last-child td { @apply border-b-0; }
+  .grid-table tbody tr.go:hover { @apply bg-mist cursor-pointer; }
+}
+
+@media (max-width: 639px) {
+  /* 16px stops phones from zooming in when a field is tapped. */
+  .input, select { font-size: 16px; }
+  .seg button { height: 2.25rem; padding-inline: 0.8rem; }
+
+  .grid-table, .grid-table tbody { display: block; }
+  .grid-table thead { display: block; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .grid-table tbody tr { display: block; padding: 0.9rem 1.25rem; border-bottom: 1px solid var(--color-line); }
+  .grid-table tbody tr:last-child { border-bottom: 0; }
+  .grid-table tbody td { display: grid; grid-template-columns: 40% minmax(0, 1fr); align-items: center; justify-items: start; min-width: 0; padding: 0.28rem 0; border: 0; white-space: normal; overflow-wrap: anywhere; }
+  .grid-table tbody td .whitespace-nowrap:not(.ear-tag) { white-space: normal; }
+  .grid-table tbody td::before { content: attr(data-label); grid-row: 1 / span 9; align-self: start; padding-right: 0.75rem; color: var(--color-soft); font-size: 13px; font-weight: 400; line-height: 1.6; overflow-wrap: break-word; }
+  .grid-table tbody td[data-label=''] { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 0.25rem; }
+  .grid-table tbody td[data-label=''] { margin-bottom: -0.5rem; }
+  html:not([lang='en']) main { overflow-wrap: anywhere; }
+  html:not([lang='en']) main h1 { font-size: 1.4rem; }
+  .grid-table tbody td[data-label='']::before, .grid-table tbody td[data-blank] { display: none; }
+}
+
+/* Public pages use a rounder, more open typeface than the dense app screens. */
+.site { --font-cond: 'Figtree Variable', 'Noto Sans Tamil Variable', 'Noto Sans Devanagari Variable', 'Noto Sans Telugu Variable', 'Noto Sans Kannada Variable', 'Noto Sans Malayalam Variable', system-ui, sans-serif; font-family: var(--font-cond); }
+
+/* Indian scripts are taller and their words longer than English. */
+html:not([lang='en']) :is(h1, h2, h3, .ear-tag, .btn, .font-cond) { letter-spacing: 0; }
+html:not([lang='en']) .site :is(h1, h2, h3) { line-height: 1.35; overflow-wrap: break-word; }
+html:not([lang='en']) .site h1 { font-size: clamp(1.9rem, 3.5vw, 2.9rem); max-width: 13em; }
+html:not([lang='en']) .site h2 { font-size: clamp(1.5rem, 2.8vw, 2.2rem); max-width: 26em; }
+html:not([lang='en']) .btn { white-space: normal; line-height: 1.25; height: auto; min-height: 2.5rem; padding-block: 0.4rem; }
+html:not([lang='en']) .btn-small { min-height: 2rem; padding-block: 0.2rem; }
+html:not([lang='en']) .site .btn { min-height: 2.875rem; }
+/* Long menu words and the button do not fit side by side; the same button is in the opening screen. */
+html:not([lang='en']) .site-nav { column-gap: 1.1rem; font-size: 14px; }
+@media (min-width: 1180px) { html:not([lang='en']) .site-start { display: none; } }
+html[data-wait] body { visibility: hidden; }
+
+.font-cond { letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+
+/* Live data. .beat gets its speed from the animal's heart rate, the other two play once for each update. */
+.beat { animation: beat 1s linear infinite; }
+.signal { animation: signal 1.2s ease-out both; }
+.arrived { animation: arrived 2.5s ease-out; }
+@keyframes beat { 0%, 46%, 100% { transform: scale(1); } 12% { transform: scale(1.28); } 22% { transform: scale(1.04); } 32% { transform: scale(1.14); } }
+@keyframes signal { from { opacity: 0.8; transform: scale(1); } to { opacity: 0; transform: scale(3.4); } }
+@keyframes arrived { from { background: #bfe5cd; color: var(--color-field-dark); } }
+
+dialog { @apply m-auto; }
+dialog::backdrop { background: rgb(11 31 58 / 0.55); }
+.leaflet-container { font-family: var(--font-sans); background: #e5eaef; z-index: 0; }
+.recharts-surface:focus, .recharts-wrapper *:focus { outline: none; }
+
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } .beat, .signal, .arrived { animation: none !important; } .signal { display: none; } }
+@media print { .no-print { display: none !important; } }

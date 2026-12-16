@@ -1,0 +1,70 @@
+// One process: Next.js serves the pages, Express the API, Socket.IO the live updates.
+import http from 'node:http';
+import next from 'next';
+import cookie from 'cookie';
+import { Server } from 'socket.io';
+import { config, ROOT } from './config.js';
+import { connectMongo, User } from './models.js';
+import { createApp } from './app.js';
+import { authenticate, hashPassword, checkPassword } from './auth.js';
+import { setIo, warmUp, openContexts, closeContext } from './tenancy.js';
+import { startJobs } from './jobs.js';
+
+async function ensureSuperadmin() {
+  const { email, password } = config.superadmin;
+  if (!email || !password || await User.exists({ role: 'superadmin' })) return;
+  await User.create({ name: 'Platform administrator', email, role: 'superadmin', passwordHash: await hashPassword(checkPassword(password)) });
+  console.log(`Created platform administrator ${email}`);
+}
+
+try {
+  await connectMongo(config.mongoUri);
+} catch (e) {
+  console.error(`Cannot connect to MongoDB (${e.message}). Start MongoDB or set MONGODB_URI in .env.`);
+  process.exit(1);
+}
+await ensureSuperadmin();
+
+const server = http.createServer();
+const web = next({ dev: !config.production, dir: ROOT, port: config.port, httpServer: server });
+await web.prepare();
+
+const app = createApp();
+const pages = web.getRequestHandler();
+app.use((req, res) => pages(req, res));
+server.on('request', app);
+
+const io = new Server(server, { path: '/live', serveClient: false, maxHttpBufferSize: 1e4 });
+io.use(async (socket, done) => {
+  try {
+    const auth = await authenticate(cookie.parse(socket.handshake.headers.cookie || '').lgs_session);
+    if (!auth?.tenant) return done(new Error('unauthorised'));
+    socket.data.sid = socket.handshake.headers.cookie;
+    socket.join(`tenant:${auth.tenant._id}`); // the only room a client can ever be in
+    return done();
+  } catch (e) { return done(e); }
+});
+// Revoked sessions lose the live feed too, not only the API.
+setInterval(async () => {
+  for (const s of io.sockets.sockets.values()) {
+    const auth = await authenticate(cookie.parse(s.data.sid || '').lgs_session).catch(() => undefined);
+    if (auth === null) s.disconnect(true);
+  }
+}, 60e3).unref();
+setIo(io);
+
+server.listen(config.port, () => console.log(`Livestock Guardian is running at ${config.appUrl} (${config.production ? 'production' : 'development'})`));
+warmUp().catch((e) => console.error('[warm-up]', e.message));
+startJobs();
+
+let stopping = false;
+async function stop() {
+  if (stopping) return;
+  stopping = true;
+  setTimeout(() => process.exit(0), 8000).unref();
+  io.close();
+  for (const ctx of await openContexts()) await closeContext(ctx.tenantId).catch(() => {});
+  process.exit(0);
+}
+process.on('SIGINT', stop);
+process.on('SIGTERM', stop);
