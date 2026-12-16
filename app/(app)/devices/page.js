@@ -8,7 +8,11 @@ import { useSession, useToast } from '@/components/providers';
 import { Badge, Battery, ErrorNote, Link2, Modal, PageHead, Panel } from '@/components/ui';
 import { Collection } from '@/components/collection';
 import { Tabbed } from '@/components/tabbed';
+import { HardwarePdfButton } from '@/components/hardware-guide';
 import { tr } from '@/lib/i18n';
+
+// On Vercel this is the Render address: gateways talk to the server directly.
+const serverUrl = () => process.env.DEVICE_SERVER_URL || window.location.origin;
 
 function CopyBox({ label, value }) {
   const toast = useToast();
@@ -31,7 +35,7 @@ function KeyDialog({ gateway, onClose }) {
   const [key, setKey] = useState('');
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
-  const origin = window.location.origin;
+  const origin = serverUrl();
   const create = async () => {
     setBusy(true);
     setError(null);
@@ -60,9 +64,13 @@ function KeyDialog({ gateway, onClose }) {
 
 function Guide() {
   const [origin, setOrigin] = useState('');
-  useEffect(() => setOrigin(window.location.origin), []);
+  useEffect(() => setOrigin(serverUrl()), []);
   return (
     <div className="grid gap-5 xl:grid-cols-2">
+      <div className="panel flex flex-wrap items-center justify-between gap-4 p-5 xl:col-span-2">
+        <div><h2 className="text-lg">{tr('Hardware connection guide')}</h2><p className="mt-1 text-soft">{tr('Parts, wiring diagrams, settings and fault finding.')}</p></div>
+        <div className="flex flex-wrap gap-2"><Link className="btn" href="/hardware" target="_blank">{tr('See wiring and setup')}</Link><HardwarePdfButton /></div>
+      </div>
       <Panel title={tr('Connect your sensors')}>
         <ol className="grid list-decimal gap-3 pl-5">
           <li>{tr('Add the gateway in the LoRa gateways tab and create its device key.')}</li>

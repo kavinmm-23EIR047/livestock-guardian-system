@@ -1,6 +1,7 @@
 // One animal, its gateway and the farm cloud in 3D, moved by real readings. Plain three.js, loaded only when needed.
 import * as THREE from 'three';
-import { cowParts, databaseGeometry, mastGeometry, NECK, paint, random } from './home/models';
+import { databaseGeometry, mastGeometry, paint, random } from './home/models';
+import { cowParts, cowStyle, NECK } from './home/cow';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const COLLAR = V(1.1, 1.3, 0.25), MAST = V(4.1, 0, -0.9), CLOUD = V(7, 1.35, -0.4);
@@ -24,7 +25,7 @@ function heartGeometry() {
  * trace is a 2D canvas for the moving pulse line. labels holds DOM elements for collar, gateway and cloud.
  * update({ bpm, heartBad, hot, online }) changes what is shown, packet() sends one reading along the path.
  */
-export function createVitalScene(canvas, { trace, labels = {}, still = false }) {
+export function createVitalScene(canvas, { animal = {}, trace, labels = {}, still = false }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
   renderer.shadowMap.enabled = true;
@@ -64,7 +65,7 @@ export function createVitalScene(canvas, { trace, labels = {}, still = false }) 
   }
   scene.add(tufts);
 
-  const parts = cowParts({ coat: '#eee8dc', shade: '#b9b1a5' });
+  const parts = cowParts(cowStyle(animal), { fine: true });
   const hide = solid();
   const cow = new THREE.Group();
   cow.rotation.y = -0.12;

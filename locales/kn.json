@@ -782,5 +782,7 @@
  "No. Each farm is connected to a separate Firebase project, and your key is encrypted before it is stored.": "ಇಲ್ಲ. ಪ್ರತಿ ಫಾರ್ಮ್ ಪ್ರತ್ಯೇಕ Firebase ಪ್ರಾಜೆಕ್ಟ್‌ಗೆ ಸಂಪರ್ಕಗೊಳ್ಳುತ್ತದೆ; ನಿಮ್ಮ ಕೀ ಎನ್‌ಕ್ರಿಪ್ಟ್ ಆಗಿ ಉಳಿಯುತ್ತದೆ.",
  "Walk through a demo farm first": "ಮೊದಲು ಡೆಮೊ ಫಾರ್ಮ್ ನೋಡಿ",
  "Create an account and choose Open demo farm. You can look around before you connect anything.": "ಖಾತೆ ರಚಿಸಿ ಡೆಮೊ ಫಾರ್ಮ್ ತೆರೆಯಿರಿ ಆಯ್ಕೆಮಾಡಿ. ಏನನ್ನೂ ಸಂಪರ್ಕಿಸುವ ಮೊದಲು ನೋಡಬಹುದು.",
- "Cattle health, GPS and farm records in one place.": "ಜಾನುವಾರು ಆರೋಗ್ಯ, GPS, ಫಾರ್ಮ್ ದಾಖಲೆ ಒಂದೇ ಕಡೆ."
+ "Cattle health, GPS and farm records in one place.": "ಜಾನುವಾರು ಆರೋಗ್ಯ, GPS, ಫಾರ್ಮ್ ದಾಖಲೆ ಒಂದೇ ಕಡೆ.",
+ "See wiring and setup": "ವೈರಿಂಗ್ ಮತ್ತು ಸೆಟಪ್ ನೋಡಿ",
+ "Download hardware guide (PDF)": "ಹಾರ್ಡ್‌ವೇರ್ ಮಾರ್ಗದರ್ಶಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ (PDF)"
 }

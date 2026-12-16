@@ -782,5 +782,7 @@
  "No. Each farm is connected to a separate Firebase project, and your key is encrypted before it is stored.": "ഇല്ല. ഓരോ ഫാമും പ്രത്യേക Firebase പ്രോജക്റ്റിലാണ്; നിങ്ങളുടെ കീ എൻക്രിപ്റ്റ് ചെയ്താണ് സൂക്ഷിക്കുന്നത്.",
  "Walk through a demo farm first": "ആദ്യം ഡെമോ ഫാം ചുറ്റിക്കാണുക",
  "Create an account and choose Open demo farm. You can look around before you connect anything.": "അക്കൗണ്ട് ഉണ്ടാക്കി ഡെമോ ഫാം തുറക്കുക തിരഞ്ഞെടുക്കുക. എന്തെങ്കിലും ബന്ധിപ്പിക്കും മുമ്പ് ചുറ്റിക്കാണാം.",
- "Cattle health, GPS and farm records in one place.": "കന്നുകാലി ആരോഗ്യം, GPS, ഫാം രേഖകൾ ഒരിടത്ത്."
+ "Cattle health, GPS and farm records in one place.": "കന്നുകാലി ആരോഗ്യം, GPS, ഫാം രേഖകൾ ഒരിടത്ത്.",
+ "See wiring and setup": "വയറിംഗും സജ്ജീകരണവും കാണുക",
+ "Download hardware guide (PDF)": "ഹാർഡ്‌വെയർ ഗൈഡ് ഡൗൺലോഡ് ചെയ്യുക (PDF)"
 }

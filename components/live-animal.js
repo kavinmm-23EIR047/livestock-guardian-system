@@ -37,13 +37,14 @@ export function LiveAnimal({ animal, limits, link = true }) {
     import('./vital-scene').then(({ createVitalScene }) => {
       if (gone) return;
       scene.current = createVitalScene(canvas.current, {
+        animal: { type: animal.type, breed: animal.breed },
         trace: trace.current, labels: { collar: collar.current, gateway: gateway.current, cloud: cloud.current },
         still: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
       });
       scene.current.update(now.current);
     }).catch((e) => console.warn('The 3D view is not available:', e.message)); // the numbers below still work
     return () => { gone = true; scene.current?.destroy(); scene.current = null; };
-  }, []);
+  }, [animal.type, animal.breed]);
   useEffect(() => { scene.current?.update(now.current); }, [state.bpm, state.heartBad, state.hot, state.online]);
 
   // A newer reading than the one on screen has arrived: send it along the path.

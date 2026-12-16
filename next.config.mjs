@@ -11,6 +11,7 @@ export default {
   // Keeps Turbopack from picking a parent folder when other lockfiles exist on the machine.
   turbopack: { root: import.meta.dirname },
   ...(backend && {
+    env: { DEVICE_SERVER_URL: backend }, // the address shown to gateways
     skipTrailingSlashRedirect: true, // Socket.IO calls /live/ with the slash
     rewrites: async () => [
       { source: '/api/:path*', destination: `${backend}/api/:path*` },

@@ -2,8 +2,10 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { Building2, Check, ChevronDown, FileSpreadsheet, History, KeyRound, Database, Stethoscope, Syringe, Users, Wheat } from 'lucide-react';
+import { Closing } from './closing';
 import { LoginLink, StartLink, Story } from './story';
 import { LanguagePicker } from '@/components/language';
+import { HardwarePdfButton } from '@/components/hardware-guide';
 import { LANGUAGES, tr } from '@/lib/i18n';
 import { REPORTS } from '@/shared/schema';
 import { can, TENANT_ROLES } from '@/shared/roles';
@@ -36,7 +38,7 @@ const ALERT_STEPS = [
   ['Someone closes it', 'Assign it to a person. They write what was done, and it stays in the history.'],
 ];
 
-// Matches the wiring table in README.md.
+// Pins and wiring are in shared/hardware.js.
 const DEVICES = [
   ['One collar for each animal', [['Controller', 'ESP32'], ['Radio', 'LoRa SX127x'], ['Body temperature', 'DS18B20'], ['Heart rate', 'Analog pulse sensor'], ['Air temperature', 'DHT22 / DHT11'], ['Position', 'GPS module']]],
   ['One gateway for the farm', [['Controller', 'ESP32'], ['Radio', 'LoRa SX127x'], ['Internet', 'Farm Wi-Fi'], ['When offline', 'Holds up to 600 readings'], ['Identity', 'Its own device key']]],
@@ -186,6 +188,10 @@ export default function Home() {
                 </div>
               ))}
             </div>
+            <div className="mt-12 flex flex-wrap gap-3">
+              <Link href="/hardware" className="btn btn-go h-12 px-6 text-base">{tr('See wiring and setup')}</Link>
+              <HardwarePdfButton className="btn h-12 px-6 text-base" />
+            </div>
           </div>
         </section>
 
@@ -256,21 +262,13 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="bg-field">
-          <div className={cx(wrap, 'flex flex-wrap items-center justify-between gap-x-12 gap-y-8 py-16 md:py-20')}>
-            <div>
-              <h2 className={cx(h2, 'text-white!')}>{tr('Walk through a demo farm first')}</h2>
-              <p className="mt-4 max-w-[56ch] text-lg leading-relaxed text-white">{tr('Create an account and choose Open demo farm. You can look around before you connect anything.')}</p>
-            </div>
-            <StartLink className="btn h-13 border-white bg-white px-7 text-base" />
-          </div>
-        </section>
+        <Closing />
       </main>
 
       <footer className="bg-navy py-14 text-navy-3">
         <div className={cx(wrap, 'grid gap-10 sm:grid-cols-[2fr_1fr_1fr]')}>
           <div><p className="text-lg font-bold text-white">Livestock Guardian</p><p className="mt-2 max-w-[36ch] leading-relaxed">{tr('Cattle health, GPS and farm records in one place.')}</p></div>
-          <nav aria-label={tr('Product')} className="grid content-start gap-2.5"><p className="font-semibold text-white">{tr('Product')}</p>{NAV.map(([href, label]) => <a key={href} href={href} className="hover:text-white">{tr(label)}</a>)}</nav>
+          <nav aria-label={tr('Product')} className="grid content-start gap-2.5"><p className="font-semibold text-white">{tr('Product')}</p>{NAV.map(([href, label]) => <a key={href} href={href} className="hover:text-white">{tr(label)}</a>)}<Link href="/hardware" className="hover:text-white">{tr('See wiring and setup')}</Link></nav>
           <nav aria-label={tr('Account')} className="grid content-start justify-items-start gap-2.5"><p className="font-semibold text-white">{tr('Account')}</p><LoginLink className="hover:text-white" /><StartLink className="hover:text-white" /></nav>
         </div>
       </footer>

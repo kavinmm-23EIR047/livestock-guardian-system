@@ -10,6 +10,7 @@
 #include <ArduinoJson.h>
 #include <map>
 #include "config.h"
+#include "root_ca.h"
 #include "lora_packet.h"
 
 #define FIRMWARE_VERSION "1.0.0"

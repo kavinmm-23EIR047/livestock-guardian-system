@@ -1,4 +1,4 @@
-// Shapes for the homepage farm: cattle, palms, buildings and land, all built in code so there are no model files to load.
+// Shapes for the homepage farm: palms, buildings and land, all built in code so there are no model files to load.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -50,42 +50,6 @@ export function limb(path, color, up = V(0, 1, 0), sides = 12) {
 }
 const ball = (x, y, z, sx, sy, sz, color) => paint(new THREE.SphereGeometry(1, 14, 10).scale(sx, sy, sz).translate(x, y, z), color);
 export const box = (x, y, z, sx, sy, sz, color) => paint(new THREE.BoxGeometry(sx, sy, sz).translate(x, y, z), color);
-
-/** Where the head joins the body. The head turns around this point. */
-export const NECK = V(0.78, 1.34, 0);
-
-/** A zebu facing +x, with hump, horns, ear tag and sensor collar. */
-export function cowParts({ coat, shade, horn = '#4a4038' }) {
-  const legs = [[-0.8, 0.22], [-0.8, -0.22], [0.62, 0.2], [0.62, -0.2]].flatMap(([x, z]) => [
-    limb([[x, 1.1, z, 0.17, 0.2], [x, 0.78, z, 0.13, 0.16], [x + 0.02, 0.5, z, 0.075, 0.085], [x, 0.22, z, 0.06, 0.065], [x, 0.1, z, 0.075, 0.08]], coat, V(1, 0, 0), 8),
-    paint(new THREE.CylinderGeometry(0.075, 0.095, 0.12, 8).translate(x, 0.06, z), '#2d2825'),
-  ]);
-  const body = mergeGeometries([
-    limb([[-1.2, 1.24, 0, 0.1, 0.14], [-1.12, 1.22, 0, 0.27, 0.3], [-0.9, 1.18, 0, 0.36, 0.4], [-0.45, 1.1, 0, 0.42, 0.43], [0, 1.07, 0, 0.44, 0.45], [0.45, 1.12, 0, 0.39, 0.46], [0.8, 1.2, 0, 0.3, 0.42], [1, 1.25, 0, 0.18, 0.28]], coat, undefined, 16),
-    ball(0.45, 1.6, 0, 0.3, 0.27, 0.17, shade),
-    ball(-0.6, 0.74, 0, 0.2, 0.14, 0.16, '#d9a594'),
-    limb([[-1.16, 1.42, 0, 0.05, 0.05], [-1.32, 1.22, 0, 0.04, 0.04], [-1.38, 0.8, 0, 0.03, 0.03], [-1.36, 0.6, 0, 0.03, 0.03]], coat, V(0, 0, 1), 6),
-    ball(-1.36, 0.5, 0, 0.06, 0.16, 0.06, '#2d2825'),
-    ...legs,
-  ]);
-  const strap = new THREE.TorusGeometry(1, 0.11, 8, 24).scale(0.235, 0.31, 0.5)
-    .applyMatrix4(new THREE.Matrix4().makeBasis(V(0, 0, -1), V(-0.6, 0.8, 0), V(0.8, 0.6, 0))).translate(0.24, 0.2, 0);
-  const head = mergeGeometries([
-    limb([[-0.15, -0.1, 0, 0.26, 0.38], [0.1, 0.08, 0, 0.22, 0.32], [0.38, 0.32, 0, 0.16, 0.23], [0.56, 0.46, 0, 0.13, 0.17]], shade, undefined, 14),
-    ball(0.2, -0.16, 0, 0.26, 0.28, 0.05, coat),
-    limb([[0.44, 0.56, 0, 0.1, 0.1], [0.55, 0.52, 0, 0.17, 0.18], [0.74, 0.4, 0, 0.15, 0.17], [0.95, 0.24, 0, 0.105, 0.12], [1.08, 0.14, 0, 0.11, 0.11]], coat),
-    ball(1.1, 0.12, 0, 0.09, 0.095, 0.11, '#3a322e'),
-    ...[1, -1].flatMap((s) => [
-      ball(0.73, 0.5, s * 0.135, 0.035, 0.04, 0.025, '#171312'),
-      ball(0.5, 0.46, s * 0.3, 0.07, 0.085, 0.17, shade),
-      limb([[0.5, 0.65, s * 0.09, 0.055, 0.055], [0.44, 0.84, s * 0.2, 0.045, 0.045], [0.45, 1.02, s * 0.25, 0.03, 0.03], [0.52, 1.16, s * 0.22, 0.008, 0.008]], horn, V(0, 0, 1), 7),
-    ]),
-    box(0.535, 0.35, 0.4, 0.04, 0.17, 0.14, '#f7c52b'),
-    paint(strap, '#0b1f3a'),
-    box(0.43, -0.1, 0, 0.24, 0.18, 0.2, '#f7c52b'),
-  ]);
-  return { body, head };
-}
 
 function frond(angle, droop, length) {
   const g = new THREE.PlaneGeometry(length, 0.62, 7, 2);

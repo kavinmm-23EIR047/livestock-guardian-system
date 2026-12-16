@@ -782,5 +782,7 @@
  "No. Each farm is connected to a separate Firebase project, and your key is encrypted before it is stored.": "नहीं। हर फार्म अलग Firebase प्रोजेक्ट से जुड़ता है और आपकी कुंजी एन्क्रिप्ट करके रखी जाती है।",
  "Walk through a demo farm first": "पहले डेमो फार्म घूमकर देखें",
  "Create an account and choose Open demo farm. You can look around before you connect anything.": "खाता बनाएँ और डेमो फार्म खोलें चुनें। कुछ भी जोड़ने से पहले सब देख सकते हैं।",
- "Cattle health, GPS and farm records in one place.": "पशु स्वास्थ्य, GPS और फार्म रिकॉर्ड एक जगह।"
+ "Cattle health, GPS and farm records in one place.": "पशु स्वास्थ्य, GPS और फार्म रिकॉर्ड एक जगह।",
+ "See wiring and setup": "वायरिंग और सेटअप देखें",
+ "Download hardware guide (PDF)": "हार्डवेयर गाइड डाउनलोड करें (PDF)"
 }

@@ -782,5 +782,7 @@
  "No. Each farm is connected to a separate Firebase project, and your key is encrypted before it is stored.": "முடியாது. ஒவ்வொரு பண்ணையும் தனி Firebase திட்டத்துடன் இணைக்கப்படும்; உங்கள் விசை மறையாக்கம் செய்தே சேமிக்கப்படும்.",
  "Walk through a demo farm first": "முதலில் மாதிரிப் பண்ணையைச் சுற்றிப் பாருங்கள்",
  "Create an account and choose Open demo farm. You can look around before you connect anything.": "கணக்கை உருவாக்கி, மாதிரிப் பண்ணையைத் திற என்பதைத் தேர்ந்தெடுங்கள். எதையும் இணைக்கும் முன் சுற்றிப் பார்க்கலாம்.",
- "Cattle health, GPS and farm records in one place.": "கால்நடை நலம், GPS, பண்ணைப் பதிவுகள் ஒரே இடத்தில்."
+ "Cattle health, GPS and farm records in one place.": "கால்நடை நலம், GPS, பண்ணைப் பதிவுகள் ஒரே இடத்தில்.",
+ "See wiring and setup": "வயரிங் மற்றும் அமைப்பைப் பாருங்கள்",
+ "Download hardware guide (PDF)": "வன்பொருள் வழிகாட்டியைப் பதிவிறக்கு (PDF)"
 }

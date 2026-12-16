@@ -11,6 +11,7 @@ import { Collection, RecordForm } from '@/components/collection';
 import { TrendChart } from '@/components/charts';
 import { FarmMap } from '@/components/map';
 import { LiveAnimal } from '@/components/live-animal';
+import { CowExcelButton } from '@/components/cow-excel';
 import { tr } from '@/lib/i18n';
 
 async function shrink(file) {
@@ -101,6 +102,7 @@ function Profile({ animal }) {
             {animal.missing && <Badge tone="bad">{tr('Missing')}</Badge>}
             <div className="ml-auto flex gap-2">
               {animal.missing && can('alerts', 'w') && <button className="btn btn-go" onClick={() => run(() => api.post(`/animals/${animal.id}/found`), 'Marked as found')}>{tr('Mark as found')}</button>}
+              <CowExcelButton animal={animal} />
               {can('cattle', 'w') && <button className="btn" onClick={() => setEditing(true)}><Pencil className="size-4" />{tr('Edit')}</button>}
             </div>
           </div>

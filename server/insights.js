@@ -14,7 +14,7 @@ export function live(ctx, farmId) {
   const sensors = sensorsByAnimal(ctx);
   return ctx.store.all('animals')
     .filter((a) => a.status === 'Active' && sensors.has(a.id) && (!farmId || a.farmId === farmId))
-    .map((a) => ({ id: a.id, tag: a.tag, name: a.name, type: a.type, farmId: a.farmId, healthStatus: a.healthStatus, missing: Boolean(a.missing), sensor: liveOf(ctx, sensors.get(a.id)) }))
+    .map((a) => ({ id: a.id, tag: a.tag, name: a.name, type: a.type, breed: a.breed, farmId: a.farmId, healthStatus: a.healthStatus, missing: Boolean(a.missing), sensor: liveOf(ctx, sensors.get(a.id)) }))
     .sort((x, y) => x.tag.localeCompare(y.tag, undefined, { numeric: true }));
 }
 

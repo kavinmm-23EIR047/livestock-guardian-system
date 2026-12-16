@@ -20,5 +20,5 @@
 #define PIN_LORA_RST 14
 #define PIN_LORA_DIO0 26
 
-// Only for an https:// SERVER_URL: the root certificate of your host in PEM format.
-#define ROOT_CA ""
+// For an https:// SERVER_URL, root_ca.h already has the certificates used by Render and most other hosts.
+// Only if yours is different: #define ROOT_CA "your host's root certificate in PEM format"

@@ -69,6 +69,8 @@ Translations are in `locales/app.txt` and `locales/home.txt`, one phrase per lin
 
 ### Hardware
 
+The full guide with wiring diagrams and a PDF is on the website at `/hardware`. Its text is in `shared/hardware.js`.
+
 Every node and the gateway use an ESP32 and an SX127x LoRa module. Use a LoRa module and frequency that are allowed in your country.
 
 | Part | ESP32 pin |
@@ -86,7 +88,7 @@ Connect the ground of every part together. LoRa modules run on 3.3 V only, and n
 ### Firmware
 
 1. Install the Arduino IDE, the **esp32** boards package by Espressif, and these libraries: LoRa (Sandeep Mistry), OneWire, DallasTemperature, DHT sensor library, TinyGPSPlus, ArduinoJson 7.
-2. In `firmware/lora_gateway`, copy `config.example.h` to `config.h`. Enter the Wi-Fi details, `SERVER_URL`, `DEVICE_KEY` and your own `LORA_SECRET`. For an `https://` address, also fill in `ROOT_CA`.
+2. In `firmware/lora_gateway`, copy `config.example.h` to `config.h`. Enter the Wi-Fi details, `SERVER_URL`, `DEVICE_KEY` and your own `LORA_SECRET`. The certificates for `https://` addresses on Render and most other hosts are in `root_ca.h`.
 3. In `firmware/cattle_node`, do the same with the **same** `LORA_SECRET` and a different `NODE_ID` for each animal.
 4. Choose the board **ESP32 Dev Module** and upload. The Serial Monitor at 115200 baud shows each packet.
 
@@ -159,7 +161,7 @@ The server must run on a host that keeps one Node.js process running, such as Re
 
 - Environment: only `BACKEND_URL`, the `https://` address of the Render service. Redeploy after changing it.
 - Set `APP_URL` on Render to the Vercel address.
-- Give gateways the Render address as `SERVER_URL`.
+- The app shows gateways the Render address as `SERVER_URL`.
 
 ## Tests
 

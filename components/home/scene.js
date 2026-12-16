@@ -1,8 +1,9 @@
 // The scrolling 3D farm on the homepage. Plain three.js, no React, so it can be loaded only when needed.
 import * as THREE from 'three';
 import {
-  boundaryGeometry, cowParts, databaseGeometry, fenceGeometry, houseGeometry, islandGeometry, mastGeometry, NECK, paint, palmGeometry, PASTURE, random, shedGeometry,
+  boundaryGeometry, databaseGeometry, fenceGeometry, houseGeometry, islandGeometry, mastGeometry, paint, palmGeometry, PASTURE, random, shedGeometry,
 } from './models';
+import { COWS, cowParts, GRAZE, NECK } from './cow';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const smooth = (a, b, n) => { const t = Math.min(1, Math.max(0, (n - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -125,23 +126,24 @@ export function createFarmScene(canvas, { getProgress, labels = {}, still = fals
   const beacon = add(new THREE.SphereGeometry(0.16, 12, 10), MAST.x, 9.95, MAST.z, 0, scene, new THREE.MeshBasicMaterial({ color: '#f7c52b' }));
 
   // Herd. Each entry: x, z, direction, coat, head down
-  const coats = [{ coat: '#eee8dc', shade: '#b9b1a5' }, { coat: '#a5673e', shade: '#83492a' }, { coat: '#b5b0a8', shade: '#7c7770' }, { coat: '#6b4632', shade: '#4d3022' }].map(cowParts);
+  const coats = [COWS.holstein, COWS.jersey, COWS.redHolstein, COWS.nativeWhite].map((style) => [false, true].map((graze) => cowParts(style, { graze })));
   const ringGeo = new THREE.RingGeometry(1.25, 1.42, 48).rotateX(-Math.PI / 2);
-  const makeCow = (parts, x, z, turn, down, parent = scene, size = 1) => {
+  const makeCow = (shapes, x, z, turn, down, parent = scene, size = 1) => {
+    const parts = shapes[down ? 1 : 0];
     const g = new THREE.Group();
     g.position.set(x, 0, z);
     g.rotation.y = turn;
     g.scale.setScalar(size);
     add(parts.body, 0, 0, 0, 0, g);
     const head = add(parts.head, NECK.x, NECK.y, 0, 0, g);
-    head.rotation.z = down ? -1.32 : 0;
+    head.rotation.z = down ? GRAZE : 0;
     parent.add(g);
     return { g, head, down, seed: x * 1.7 + z };
   };
   const herd = [
     [1.9, 6, -2.55, 0, 0], [-4.5, 1.5, 0.5, 1, 1], [-8, 6.5, 2.7, 2, 1], [-12.5, 1, 0.2, 0, 1], [6.5, 1, -0.4, 1, 0], [8.6, 8.8, 2.2, 3, 1], [-15.5, 8.5, -0.8, 1, 0],
     [4.2, -1.6, 2.8, 2, 1], [-14, 11.6, 0.4, 3, 1], [-17, -1.5, 1.2, 2, 1], [-6.5, 11.2, 3, 0, 1], [9.8, -1.8, 1.9, 0, 1],
-  ].map(([x, z, t, c, d]) => makeCow(coats[c], x, z, t, d));
+  ].map(([x, z, t, c, d], i) => makeCow(i ? coats[c] : [cowParts(COWS.holstein, { fine: true })], x, z, t, d)); // the first one is seen up close
   const hero = herd[0];
   for (const c of herd) {
     c.ring = new THREE.Mesh(ringGeo, glow(c === hero ? '#ff4a36' : '#57d08c'));
@@ -254,7 +256,7 @@ export function createFarmScene(canvas, { getProgress, labels = {}, still = fals
     const reading = on(1), radio = on(2), fever = on(3), out = on(4);
     for (const c of [...herd, stray]) {
       const sway = Math.sin(s * 0.8 + c.seed);
-      c.head.rotation.z = c.down ? -1.3 + sway * 0.07 : sway * 0.05;
+      c.head.rotation.z = c.down ? GRAZE + sway * 0.07 : sway * 0.05;
       c.head.rotation.y = c.down ? 0 : Math.sin(s * 0.45 + c.seed) * 0.16;
     }
     hero.head.rotation.z -= fever * 0.5; // a feverish animal hangs its head
