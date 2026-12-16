@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 process.env.JWT_SECRET ||= 'x'.repeat(32);
+process.env.DATABASE_URL ||= 'postgresql://unused/unused';
 process.env.ENCRYPTION_KEY ||= 'a'.repeat(64);
 const { parseRules } = await import('../server/stores/firebase.js');
 

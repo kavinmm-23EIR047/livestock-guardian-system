@@ -1,4 +1,4 @@
-// Runs against the Firebase Realtime Database emulator (npm test starts it) and a throwaway MongoDB database.
+// Runs against the Firebase Realtime Database emulator (npm test starts it) and a throwaway PostgreSQL database (TEST_DATABASE_URL), whose tables are erased.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -7,11 +7,11 @@ import crypto from 'node:crypto';
 process.env.LGS_SKIP_ENV_FILE = '1';
 process.env.JWT_SECRET = 'x'.repeat(40);
 process.env.ENCRYPTION_KEY = 'ab'.repeat(32);
-process.env.MONGODB_URI = process.env.TEST_MONGODB_URI || 'mongodb://127.0.0.1:27017/livestock_guardian_test';
+process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || '';
+assert.match(process.env.DATABASE_URL, /_test(\?|$)/, 'set TEST_DATABASE_URL to an empty PostgreSQL database whose name ends in _test');
 assert.ok(process.env.FIREBASE_DATABASE_EMULATOR_HOST, 'run through "npm test" so the Firebase emulator is available');
 
-const { default: mongoose } = await import('mongoose');
-const { connectMongo, Tenant, User } = await import('../server/models.js');
+const { connectDatabase, closeDatabase, query, Tenant, User } = await import('../server/models.js');
 const { createApp } = await import('../server/app.js');
 const { FirebaseStore } = await import('../server/stores/firebase.js');
 const { hashPassword } = await import('../server/auth.js');
@@ -48,18 +48,15 @@ const a = client(), b = client(), anon = client();
 const ids = {};
 
 before(async () => {
-  await connectMongo(process.env.MONGODB_URI);
-  await mongoose.connection.dropDatabase();
-  await connectMongo(process.env.MONGODB_URI);
-  await Promise.all(Object.values(mongoose.models).map((m) => m.syncIndexes()));
+  await connectDatabase(process.env.DATABASE_URL);
+  await query('TRUNCATE tenants, users, sessions, device_keys, audit_logs CASCADE');
   server = http.createServer(createApp()).listen(0);
   await new Promise((r) => server.once('listening', r));
   base = `http://127.0.0.1:${server.address().port}`;
 });
 after(async () => {
   for (const ctx of await openContexts()) await closeContext(ctx.tenantId);
-  await mongoose.connection.dropDatabase();
-  await mongoose.disconnect();
+  await closeDatabase();
   server.close();
   setTimeout(() => process.exit(), 500).unref();
 });
@@ -102,8 +99,8 @@ test('each customer connects a separate Firebase project', async () => {
   rejected(await b('POST', '/cloud/connect', good), 409);
   ok(await b('POST', '/cloud/connect', cloud(project('b'))));
 
-  const stored = await Tenant.findOne({ name: 'Farm A' }).lean();
-  assert.ok(!JSON.stringify(stored).includes('PRIVATE KEY'), 'the private key must be encrypted in MongoDB');
+  const stored = await Tenant.findOne({ name: 'Farm A' });
+  assert.ok(!JSON.stringify(stored).includes('PRIVATE KEY'), 'the private key must be encrypted in the main database');
   const shown = ok(await a('GET', '/cloud'));
   assert.equal(shown.projectId, project('a'));
   assert.ok(!JSON.stringify(shown).includes('credential'));
@@ -275,6 +272,29 @@ test('platform administrator manages accounts but cannot open farm data', async 
   ok(await root('PATCH', `/platform/tenants/${farmA.id}`, { suspended: false }));
   // Store was closed on suspend, so this also proves data is reloaded from Firebase.
   assert.equal(ok(await a('GET', '/c/animals')).total, 2);
+});
+
+test('platform administrator maintains customer logins', async () => {
+  const root = client(), c = client();
+  ok(await root('POST', '/auth/login', { email: 'root@example.com', password: 'password-root' }));
+  rejected(await a('POST', '/platform/tenants', { farmName: 'X', name: 'X', email: 'x@example.com' }), 403);
+  rejected(await root('POST', '/platform/tenants', { farmName: 'X', name: 'X', email: 'A@example.com' }), 409);
+  assert.equal(ok(await root('GET', '/platform/tenants')).length, 2, 'a refused customer leaves nothing behind');
+  const made = ok(await root('POST', '/platform/tenants', { farmName: 'Farm C', name: 'Chitra', email: 'C@example.com' }), 201);
+  const me = ok(await c('POST', '/auth/login', { email: 'c@example.com', password: made.temporaryPassword }));
+  assert.equal(me.role, 'owner');
+  assert.equal(me.mustChangePassword, true);
+  rejected(await a('PATCH', `/platform/tenants/${made.id}/login`, { resetPassword: true }), 403);
+  rejected(await root('PATCH', `/platform/tenants/${made.id}/login`, { name: 'Chitra', email: 'a@example.com' }), 409);
+  ok(await root('PATCH', `/platform/tenants/${made.id}/login`, { name: 'Chitra', email: 'chitra@example.com' }));
+  rejected(await c('GET', '/auth/me'), 401);
+  const reset = ok(await root('PATCH', `/platform/tenants/${made.id}/login`, { resetPassword: true }));
+  rejected(await c('POST', '/auth/login', { email: 'chitra@example.com', password: made.temporaryPassword }), 401);
+  ok(await c('POST', '/auth/login', { email: 'chitra@example.com', password: reset.temporaryPassword }));
+  ok(await c('POST', '/auth/password', { current: reset.temporaryPassword, password: 'password-c' }));
+  assert.equal(ok(await c('GET', '/auth/me')).mustChangePassword, false);
+  assert.equal(ok(await c('GET', '/auth/sessions')).length, 1);
+  assert.equal(ok(await c('PATCH', '/auth/me', { name: 'Chitra K' })).name, 'Chitra K');
 });
 
 test('photos, rules and disconnecting', async () => {

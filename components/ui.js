@@ -232,3 +232,17 @@ export function useAction() {
   };
   return [run, busy];
 }
+
+/** Shown once after an account is created or its password is reset. */
+export function TempPassword({ user, onClose }) {
+  return (
+    <Modal title={tr('Temporary password')} onClose={onClose}>
+      <p>{tr('Give these details to')}{' '}{user.name}{tr('. The password is shown only once and must be changed at first login.')}</p>
+      <dl className="my-4 grid grid-cols-[100px_1fr] gap-2 rounded-xl bg-mist p-4">
+        <dt className="text-soft">{tr('Email')}</dt><dd>{user.email}</dd>
+        <dt className="text-soft">{tr('Password')}</dt><dd className="select-all font-semibold">{user.temporaryPassword}</dd>
+      </dl>
+      <button className="btn btn-go" onClick={onClose}>{tr('Done')}</button>
+    </Modal>
+  );
+}

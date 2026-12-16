@@ -9,7 +9,7 @@ It covers live health monitoring, GPS and geofences, alerts, veterinary and vacc
 ```
 Cattle nodes (ESP32 + sensors) --LoRa--> Gateway (ESP32 + Wi-Fi) --HTTP + device key--> This server
                                                                                           |
-                          MongoDB: accounts, sessions, device keys, audit log <-----------+
+                       PostgreSQL: accounts, sessions, device keys, audit log <-----------+
                           Customer A's Firebase: customer A's farm data       <-----------+
                           Customer B's Firebase: customer B's farm data       <-----------+
 ```
@@ -17,11 +17,11 @@ Cattle nodes (ESP32 + sensors) --LoRa--> Gateway (ESP32 + Wi-Fi) --HTTP + device
 - The server takes the customer from the login session or the device key, never from the request.
 - A Firebase project can be connected to one customer only.
 - Firebase service-account keys are encrypted (AES-256-GCM) before they are stored.
-- The platform administrator manages customer accounts and cannot open farm data.
+- The platform administrator adds customers, maintains their logins and can suspend them, but cannot open farm data.
 
 ## Start it on your computer
 
-You need Node.js 20.12 or newer and MongoDB. MongoDB refuses to create indexes when its drive has less than about 500 MB free.
+You need Node.js 20.12 or newer and PostgreSQL 13 or newer. Create an empty database named `livestock_guardian`. After `npm run setup`, put your PostgreSQL password in `DATABASE_URL` in `.env`. The tables are created on first start.
 
 ```
 npm install
@@ -146,13 +146,13 @@ Alerts always appear in the app. To also send them, fill in the `SMTP_*` values 
 
 The server must run on a host that keeps one Node.js process running, such as Render. Vercel is optional: it can serve the pages and forward API and live traffic to Render, but it cannot run the server.
 
-**Main database:** `MONGODB_URI` is the platform's own MongoDB (accounts, sessions, device keys, audit log). Use a hosted one such as MongoDB Atlas.
+**Main database:** `DATABASE_URL` is the platform's own PostgreSQL (accounts, sessions, device keys, audit log).
 **Customer databases:** each customer's Firebase is connected inside the app. Never put customer Firebase details in Render or Vercel.
 
 ### Render (the server)
 
 - Build: `npm install --include=dev && npm run build`. Start: `npm start`. Health check path: `/api/health`.
-- Environment: `APP_URL` (the public `https://` address people open), `MONGODB_URI`, `JWT_SECRET`, `ENCRYPTION_KEY`, `SUPERADMIN_EMAIL`, `SUPERADMIN_PASSWORD`, `TRUST_PROXY` (`1` for Render alone, `2` with Vercel in front), and the optional `SMTP_*` and `TWILIO_*` values. Render sets `PORT` itself.
+- Environment: `APP_URL` (the public `https://` address people open), `DATABASE_URL` (the Internal Database URL of a Render PostgreSQL in the same region), `JWT_SECRET`, `ENCRYPTION_KEY`, `SUPERADMIN_EMAIL`, `SUPERADMIN_PASSWORD`, `TRUST_PROXY` (`1` for Render alone, `2` with Vercel in front), and the optional `SMTP_*` and `TWILIO_*` values. Render sets `PORT` itself.
 - Run a single instance that does not sleep. Live farm data is kept in that process's memory.
 
 ### Vercel (optional, the pages)
@@ -167,7 +167,7 @@ The server must run on a host that keeps one Node.js process running, such as Re
 npm test
 ```
 
-This needs Java, the Firebase CLI (`npm install -g firebase-tools`) and MongoDB. It uses the Firebase emulator, so no real project is touched. Set `TEST_MONGODB_URI` to choose the test database.
+This needs Java, the Firebase CLI (`npm install -g firebase-tools`) and PostgreSQL. It uses the Firebase emulator, so no real project is touched. Set `TEST_DATABASE_URL` to a database whose name ends in `_test`. Its tables are erased.
 
 ## Folders
 

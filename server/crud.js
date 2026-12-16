@@ -267,7 +267,7 @@ crudRouter.delete('/:col/:id', async (req, res) => {
   });
   if (col === 'animals') await ctx.store.removeReadings(id);
   if (col === 'gateways') {
-    await DeviceKey.deleteMany({ tenantId: req.tenant._id, gatewayId: id });
+    await DeviceKey.delete({ tenantId: req.tenant.id, gatewayId: id });
     await clear(ctx, 'Device offline', id, true);
   }
   if (col === 'sensors') for (const t of ['Device offline', 'Low battery', 'Sensor fault']) await clear(ctx, t, id, true);

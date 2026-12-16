@@ -14,7 +14,7 @@ export const setIo = (server) => { io = server; };
 
 /** Everything the server holds for one customer. Nothing here is ever shared between tenants. */
 function createContext(tenant, store) {
-  const tenantId = String(tenant._id);
+  const tenantId = String(tenant.id);
   const ctx = {
     tenantId,
     tenantName: tenant.name,
@@ -60,13 +60,13 @@ async function open(tenant) {
     return ctx;
   }
   const { projectId, databaseURL, credential } = tenant.firebase;
-  const account = JSON.parse(decrypt(credential, tenant._id));
-  return createContext(tenant, await FirebaseStore.open({ name: `t-${tenant._id}`, databaseURL, projectId, ...account }));
+  const account = JSON.parse(decrypt(credential, tenant.id));
+  return createContext(tenant, await FirebaseStore.open({ name: `t-${tenant.id}`, databaseURL, projectId, ...account }));
 }
 
 export async function getContext(tenant) {
   if (tenant.mode === 'none') throw new HttpError(409, 'Connect your Firebase project first.', { code: 'CLOUD_REQUIRED' });
-  const id = String(tenant._id);
+  const id = String(tenant.id);
   let p = contexts.get(id);
   if (!p) {
     p = open(tenant);
@@ -85,9 +85,9 @@ export async function getContext(tenant) {
 
 /** Adopt an already opened and verified store (used when a customer connects their Firebase). */
 export async function replaceContext(tenant, store) {
-  await closeContext(tenant._id);
+  await closeContext(tenant.id);
   const ctx = createContext(tenant, store);
-  contexts.set(String(tenant._id), Promise.resolve(ctx));
+  contexts.set(String(tenant.id), Promise.resolve(ctx));
   return ctx;
 }
 

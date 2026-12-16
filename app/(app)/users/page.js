@@ -5,7 +5,7 @@ import { ROLES, TENANT_ROLES } from '@/shared/roles';
 import { api, useApi } from '@/lib/api';
 import { ago } from '@/lib/format';
 import { useSession } from '@/components/providers';
-import { Badge, Confirm, ErrorNote, Field, Load, Modal, PageHead, Table, useAction } from '@/components/ui';
+import { Badge, Confirm, ErrorNote, Field, Load, Modal, PageHead, Table, TempPassword, useAction } from '@/components/ui';
 import { tr } from '@/lib/i18n';
 
 const ABOUT = {
@@ -15,19 +15,6 @@ const ABOUT = {
   supervisor: 'Daily cattle, milk, stock, attendance and tasks',
   employee: 'Enters milk and work records and sees cattle',
 };
-
-function TempPassword({ user, onClose }) {
-  return (
-    <Modal title={tr('Temporary password')} onClose={onClose}>
-      <p>{tr('Give these details to')}{' '}{user.name}{tr('. The password is shown only once and must be changed at first login.')}</p>
-      <dl className="my-4 grid grid-cols-[100px_1fr] gap-2 rounded-xl bg-mist p-4">
-        <dt className="text-soft">{tr('Email')}</dt><dd>{user.email}</dd>
-        <dt className="text-soft">{tr('Password')}</dt><dd className="select-all font-semibold">{user.temporaryPassword}</dd>
-      </dl>
-      <button className="btn btn-go" onClick={onClose}>{tr('Done')}</button>
-    </Modal>
-  );
-}
 
 function AddUser({ onClose, onAdded }) {
   const [error, setError] = useState(null);

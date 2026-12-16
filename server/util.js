@@ -17,6 +17,8 @@ export const token = (bytes = 32) => crypto.randomBytes(bytes).toString('base64u
 /** Plain trimmed string or ''. Objects and arrays never reach a database query. */
 export const str = (v, max = 500) => (typeof v === 'string' || typeof v === 'number' ? String(v).trim().slice(0, max) : '');
 
+export const isId = (s) => typeof s === 'string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(s);
+
 export const isEmail = (s) => /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]{2,}$/.test(s) && s.length <= 200;
 
 // AES-256-GCM. The tenant id is bound as associated data so a ciphertext copied to another tenant will not decrypt.

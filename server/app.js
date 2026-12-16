@@ -3,9 +3,9 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { config } from './config.js';
-import { Tenant, User, Session, DeviceKey, AuditLog } from './models.js';
-import { HttpError, str, isEmail, isTimezone, sha256, token, encrypt, withTimeout } from './util.js';
-import { authRouter, requireAuth, requireCan, audit, hashPassword } from './auth.js';
+import { Tenant, User, Session, DeviceKey, AuditLog, query, isDuplicate } from './models.js';
+import { HttpError, str, isEmail, isId, isTimezone, sha256, token, encrypt, withTimeout } from './util.js';
+import { authRouter, requireAuth, requireCan, audit, hashPassword, createCustomer } from './auth.js';
 import { getContext, replaceContext, closeContext } from './tenancy.js';
 import { FirebaseStore, parseDatabaseURL, parseServiceAccount, verifyAccess, ROOT_PATH } from './stores/firebase.js';
 import { crudRouter, importRows, titleOf } from './crud.js';
@@ -14,8 +14,6 @@ import { ingestBatch } from './telemetry.js';
 import { channels } from './notify.js';
 import { SCHEMA, THRESHOLD_FIELDS, DEFAULT_SETTINGS, REPORT_MODULE } from '../shared/schema.js';
 import { can, TENANT_ROLES, ROLES } from '../shared/roles.js';
-
-const isId = (s) => /^[0-9a-f]{24}$/.test(String(s));
 
 /** Opens the caller's own farm store. The tenant always comes from the session, never from the request. */
 async function withStore(req, res, next) {
@@ -66,7 +64,7 @@ export function createApp() {
     const key = str(req.get('x-device-key'), 100);
     const device = key && await DeviceKey.findOne({ keyHash: sha256(key) });
     if (!device) throw new HttpError(401, 'Unknown device key.');
-    const tenant = await Tenant.findById(device.tenantId);
+    const tenant = await Tenant.findOne({ id: device.tenantId });
     if (!tenant || tenant.suspended || tenant.mode !== 'cloud') throw new HttpError(403, 'This farm account is not active.');
     const ctx = await getContext(tenant);
     const gateway = ctx.store.get('gateways', device.gatewayId);
@@ -96,9 +94,9 @@ export function createApp() {
 
   api.get('/audit', requireCan('audit'), async (req, res) => {
     const page = Math.max(Number(req.query.page) || 1, 1);
-    const filter = { tenantId: req.tenant._id };
-    const [total, rows] = await Promise.all([AuditLog.countDocuments(filter), AuditLog.find(filter).sort({ at: -1 }).skip((page - 1) * 50).limit(50).lean()]);
-    res.json({ total, rows: rows.map((r) => ({ id: r._id, at: r.at, userName: r.userName, action: r.action, detail: r.detail })) });
+    const filter = { tenantId: req.tenant.id };
+    const [total, rows] = await Promise.all([AuditLog.count(filter), AuditLog.find(filter, { order: 'at DESC', limit: 50, offset: (page - 1) * 50 })]);
+    res.json({ total, rows: rows.map((r) => ({ id: r.id, at: r.at, userName: r.userName, action: r.action, detail: r.detail })) });
   });
 
   // Everything below works on the customer's own cloud (or the demo farm).
@@ -122,30 +120,66 @@ export function createApp() {
 
 function platformRoutes(api) {
   api.get('/platform/tenants', requireCan('platform'), async (req, res) => {
-    const [tenants, users, gateways] = await Promise.all([
-      Tenant.find().sort({ createdAt: -1 }).lean(),
-      User.aggregate([{ $group: { _id: '$tenantId', n: { $sum: 1 }, last: { $max: '$lastLoginAt' } } }]),
-      DeviceKey.aggregate([{ $group: { _id: '$tenantId', n: { $sum: 1 } } }]),
-    ]);
-    const owners = await User.find({ role: 'owner' }).select('tenantId name email').lean();
-    const pick = (rows, id) => rows.find((r) => String(r._id) === String(id));
-    res.json(tenants.map((t) => {
-      const owner = owners.find((o) => String(o.tenantId) === String(t._id));
-      return {
-        id: t._id, name: t.name, mode: t.mode, projectId: t.firebase?.projectId || null, suspended: t.suspended, createdAt: t.createdAt,
-        owner: owner ? { name: owner.name, email: owner.email } : null, users: pick(users, t._id)?.n || 0, lastLoginAt: pick(users, t._id)?.last || null, gateways: pick(gateways, t._id)?.n || 0,
-      };
-    }));
+    res.json(await query(`
+      SELECT t.id, t.name, t.mode, t.firebase->>'projectId' AS project_id, t.suspended, t.created_at,
+        (SELECT json_build_object('name', u.name, 'email', u.email) FROM users u WHERE u.tenant_id = t.id AND u.role = 'owner' ORDER BY u.created_at, u.id LIMIT 1) AS owner,
+        (SELECT count(*)::int FROM users u WHERE u.tenant_id = t.id) AS users,
+        (SELECT max(u.last_login_at) FROM users u WHERE u.tenant_id = t.id) AS last_login_at,
+        (SELECT count(*)::int FROM device_keys d WHERE d.tenant_id = t.id) AS gateways
+      FROM tenants t ORDER BY t.created_at DESC`));
+  });
+
+  const login = (body) => {
+    const name = str(body.name, 80), email = str(body.email).toLowerCase();
+    if (!name) throw new HttpError(400, 'Enter a name.');
+    if (!isEmail(email)) throw new HttpError(400, 'Enter a valid email address.');
+    return { name, email };
+  };
+  const findTenant = async (req) => {
+    const tenant = isId(req.params.id) && await Tenant.findOne({ id: req.params.id });
+    if (!tenant) throw new HttpError(404, 'Customer not found.');
+    return tenant;
+  };
+
+  api.post('/platform/tenants', requireCan('platform', 'w'), async (req, res) => {
+    const farmName = str(req.body.farmName, 80);
+    if (!farmName) throw new HttpError(400, 'Enter the farm or company name.');
+    const owner = login(req.body);
+    const password = token(9);
+    const { tenant, user } = await createCustomer({ farmName, ...owner, passwordHash: await hashPassword(password), mustChangePassword: true });
+    audit(req, 'Added customer', `${tenant.name} (${user.email})`);
+    res.status(201).json({ id: tenant.id, name: user.name, email: user.email, temporaryPassword: password });
   });
 
   api.patch('/platform/tenants/:id', requireCan('platform', 'w'), async (req, res) => {
-    const tenant = isId(req.params.id) && await Tenant.findById(req.params.id);
-    if (!tenant) throw new HttpError(404, 'Customer not found.');
-    tenant.suspended = req.body.suspended === true;
-    await tenant.save();
-    if (tenant.suspended) await closeContext(tenant._id);
-    audit(req, tenant.suspended ? 'Suspended customer' : 'Reactivated customer', tenant.name);
+    const tenant = await findTenant(req);
+    const suspended = req.body.suspended === true;
+    await Tenant.update({ id: tenant.id }, { suspended });
+    if (suspended) await closeContext(tenant.id);
+    audit(req, suspended ? 'Suspended customer' : 'Reactivated customer', tenant.name);
     res.json({ ok: true });
+  });
+
+  // The owner's login: correct the name or email, or issue a new temporary password.
+  api.patch('/platform/tenants/:id/login', requireCan('platform', 'w'), async (req, res) => {
+    const tenant = await findTenant(req);
+    const [owner] = await User.find({ tenantId: tenant.id, role: 'owner' }, { order: 'created_at, id', limit: 1 });
+    if (!owner) throw new HttpError(404, 'This customer has no owner login.');
+    const reset = req.body.resetPassword === true;
+    const temporaryPassword = reset ? token(9) : undefined;
+    // Reset links that were already emailed stop working in both cases.
+    const patch = {
+      ...(reset ? { passwordHash: await hashPassword(temporaryPassword), mustChangePassword: true, active: true } : login(req.body)),
+      resetHash: null, resetExpires: null,
+    };
+    let user;
+    try { user = await User.update({ id: owner.id }, patch); } catch (e) {
+      if (isDuplicate(e)) throw new HttpError(409, 'This email already has an account.');
+      throw e;
+    }
+    if (reset || user.email !== owner.email) await Session.delete({ userId: user.id });
+    audit(req, reset ? 'Reset customer password' : 'Changed customer login', `${tenant.name} (${user.email})`);
+    res.json({ name: user.name, email: user.email, temporaryPassword });
   });
 }
 
@@ -179,21 +213,20 @@ function cloudRoutes(api) {
     const account = parseServiceAccount(req.body.serviceAccount);
     if (account.projectId !== typed) throw new HttpError(400, `The key file belongs to the Firebase project "${account.projectId}", not "${typed}".`);
     const databaseURL = parseDatabaseURL(req.body.databaseURL);
-    if (await Tenant.exists({ 'firebase.projectId': typed, _id: { $ne: tenant._id } })) {
+    if ((await query("SELECT 1 FROM tenants WHERE firebase->>'projectId' = $1 AND id <> $2", [typed, tenant.id])).length) {
       throw new HttpError(409, 'This Firebase project is already connected to another customer account. Every customer needs a separate project.');
     }
     await verifyAccess({ ...account, databaseURL });
-    const store = await FirebaseStore.open({ name: `t-${tenant._id}`, databaseURL, ...account });
+    const store = await FirebaseStore.open({ name: `t-${tenant.id}`, databaseURL, ...account });
     try {
       // Proves write access before anything is saved.
       await withTimeout(store.root.child('_meta').update({ app: 'Livestock Guardian System', farm: tenant.name, connectedAt: Date.now() }), 15000, 'Firebase did not accept a test write in time.');
-      if (tenant.firebase?.projectId !== typed) await DeviceKey.deleteMany({ tenantId: tenant._id });
+      if (tenant.firebase?.projectId !== typed) await DeviceKey.delete({ tenantId: tenant.id });
       const { clientEmail, privateKey } = account;
-      tenant.set({ mode: 'cloud', firebase: { projectId: typed, databaseURL, clientEmail, credential: encrypt(JSON.stringify({ clientEmail, privateKey }), tenant._id), connectedAt: new Date() } });
-      await tenant.save();
+      Object.assign(tenant, await Tenant.update({ id: tenant.id }, { mode: 'cloud', firebase: { projectId: typed, databaseURL, clientEmail, credential: encrypt(JSON.stringify({ clientEmail, privateKey }), tenant.id), connectedAt: new Date() } }));
     } catch (e) {
       await store.close();
-      if (e.code === 11000) throw new HttpError(409, 'This Firebase project is already connected to another customer account.');
+      if (isDuplicate(e)) throw new HttpError(409, 'This Firebase project is already connected to another customer account.');
       throw e;
     }
     await replaceContext(tenant, store);
@@ -211,8 +244,7 @@ function cloudRoutes(api) {
 
   api.post('/cloud/demo', requireCan('cloud', 'w'), async (req, res) => {
     if (req.tenant.mode === 'cloud') throw new HttpError(409, 'Disconnect Firebase before opening the demo farm.');
-    req.tenant.mode = 'demo';
-    await req.tenant.save();
+    Object.assign(req.tenant, await Tenant.update({ id: req.tenant.id }, { mode: 'demo' }));
     await getContext(req.tenant);
     audit(req, 'Opened demo farm');
     res.json({ mode: 'demo' });
@@ -222,10 +254,9 @@ function cloudRoutes(api) {
     const { tenant } = req;
     const { projectId } = tenant.firebase || {};
     if (tenant.mode === 'cloud' && str(req.body.confirm) !== projectId) throw new HttpError(400, 'Type the Firebase ID to confirm.');
-    await closeContext(tenant._id);
-    await DeviceKey.deleteMany({ tenantId: tenant._id });
-    tenant.set({ mode: 'none', firebase: undefined });
-    await tenant.save();
+    await closeContext(tenant.id);
+    await DeviceKey.delete({ tenantId: tenant.id });
+    await Tenant.update({ id: tenant.id }, { mode: 'none', firebase: null });
     audit(req, projectId ? 'Disconnected Firebase' : 'Closed demo farm', projectId);
     res.json({ mode: 'none' });
   });
@@ -234,9 +265,9 @@ function cloudRoutes(api) {
 // ---------- team ----------
 
 function userRoutes(api) {
-  const view = (u) => ({ id: u._id, name: u.name, email: u.email, phone: u.phone || '', role: u.role, active: u.active, lastLoginAt: u.lastLoginAt || null });
+  const view = (u) => ({ id: u.id, name: u.name, email: u.email, phone: u.phone || '', role: u.role, active: u.active, lastLoginAt: u.lastLoginAt || null });
   const findUser = async (req) => {
-    const user = isId(req.params.id) && await User.findOne({ _id: req.params.id, tenantId: req.tenant._id });
+    const user = isId(req.params.id) && await User.findOne({ id: req.params.id, tenantId: req.tenant.id });
     if (!user) throw new HttpError(404, 'User not found.');
     return user;
   };
@@ -246,7 +277,7 @@ function userRoutes(api) {
   };
 
   api.get('/users', requireCan('users'), async (req, res) => {
-    res.json((await User.find({ tenantId: req.tenant._id }).sort({ createdAt: 1 }).lean()).map(view));
+    res.json((await User.find({ tenantId: req.tenant.id }, { order: 'created_at' })).map(view));
   });
 
   api.post('/users', requireCan('users', 'w'), async (req, res) => {
@@ -255,35 +286,36 @@ function userRoutes(api) {
     if (!isEmail(email)) throw new HttpError(400, 'Enter a valid email address.');
     const password = token(9);
     try {
-      const user = await User.create({ tenantId: req.tenant._id, name, email, phone: str(req.body.phone, 20), role: role(req.body.role), passwordHash: await hashPassword(password), mustChangePassword: true });
+      const user = await User.create({ tenantId: req.tenant.id, name, email, phone: str(req.body.phone, 20), role: role(req.body.role), passwordHash: await hashPassword(password), mustChangePassword: true });
       audit(req, 'Added user', `${email} as ${ROLES[user.role]}`);
       res.status(201).json({ ...view(user), temporaryPassword: password });
     } catch (e) {
-      if (e.code === 11000) throw new HttpError(409, 'This email already has an account.');
+      if (isDuplicate(e)) throw new HttpError(409, 'This email already has an account.');
       throw e;
     }
   });
 
   api.patch('/users/:id', requireCan('users', 'w'), async (req, res) => {
     const user = await findUser(req);
-    if (user._id.equals(req.user._id)) throw new HttpError(400, 'Another owner must change your own role or access.');
+    if (user.id === req.user.id) throw new HttpError(400, 'Another owner must change your own role or access.');
     if (req.body.role !== undefined) user.role = role(req.body.role);
     if (req.body.active !== undefined) user.active = req.body.active === true;
     let temporaryPassword;
     if (req.body.resetPassword === true) {
       temporaryPassword = token(9);
-      user.set({ passwordHash: await hashPassword(temporaryPassword), mustChangePassword: true });
+      Object.assign(user, { passwordHash: await hashPassword(temporaryPassword), mustChangePassword: true });
     }
-    await user.save();
-    if (!user.active || temporaryPassword) await Session.deleteMany({ userId: user._id });
+    const { active, passwordHash, mustChangePassword } = user;
+    await User.update({ id: user.id }, { role: user.role, active, passwordHash, mustChangePassword });
+    if (!user.active || temporaryPassword) await Session.delete({ userId: user.id });
     audit(req, 'Updated user', `${user.email}: ${ROLES[user.role]}, ${user.active ? 'active' : 'deactivated'}`);
     res.json({ ...view(user), temporaryPassword });
   });
 
   api.delete('/users/:id', requireCan('users', 'd'), async (req, res) => {
     const user = await findUser(req);
-    if (user._id.equals(req.user._id)) throw new HttpError(400, 'You cannot delete your own account.');
-    await Promise.all([User.deleteOne({ _id: user._id }), Session.deleteMany({ userId: user._id })]);
+    if (user.id === req.user.id) throw new HttpError(400, 'You cannot delete your own account.');
+    await User.delete({ id: user.id }); // their sessions go with them
     audit(req, 'Deleted user', user.email);
     res.json({ ok: true });
   });
@@ -302,7 +334,7 @@ function farmRoutes(api) {
   api.get('/dashboard', requireCan('dashboard'), async (req, res) => {
     const out = dashboard(req.ctx, farm(req));
     if (can(req.user.role, 'audit')) {
-      out.activity = (await AuditLog.find({ tenantId: req.tenant._id }).sort({ at: -1 }).limit(7).lean()).map((r) => ({ id: r._id, at: r.at, userName: r.userName, action: r.action, detail: r.detail }));
+      out.activity = (await AuditLog.find({ tenantId: req.tenant.id }, { order: 'at DESC', limit: 7 })).map((r) => ({ id: r.id, at: r.at, userName: r.userName, action: r.action, detail: r.detail }));
     }
     res.json(out);
   });
@@ -353,8 +385,8 @@ function farmRoutes(api) {
     const g = req.ctx.store.get('gateways', req.params.id);
     if (!g) throw new HttpError(404, 'This gateway no longer exists.');
     const key = `lgs_${token(24)}`;
-    await DeviceKey.deleteMany({ tenantId: req.tenant._id, gatewayId: g.id });
-    await DeviceKey.create({ tenantId: req.tenant._id, gatewayId: g.id, keyHash: sha256(key), hint: key.slice(-4) });
+    await DeviceKey.delete({ tenantId: req.tenant.id, gatewayId: g.id });
+    await DeviceKey.create({ tenantId: req.tenant.id, gatewayId: g.id, keyHash: sha256(key), hint: key.slice(-4) });
     await req.ctx.store.patch('gateways', g.id, { keyHint: key.slice(-4) });
     audit(req, 'Created device key', g.name);
     res.status(201).json({ key }); // shown once, only the hash is kept
@@ -362,7 +394,7 @@ function farmRoutes(api) {
 
   // Alerts are raised by the system; people acknowledge, assign and resolve them.
   api.get('/alerts/assignees', requireCan('alerts', 'w'), async (req, res) => {
-    res.json((await User.find({ tenantId: req.tenant._id, active: true }).select('name role').lean()).map((u) => ({ id: u._id, name: u.name, role: ROLES[u.role] })));
+    res.json((await User.find({ tenantId: req.tenant.id, active: true })).map((u) => ({ id: u.id, name: u.name, role: ROLES[u.role] })));
   });
   api.post('/alerts/:id/:action', requireCan('alerts', 'w'), async (req, res) => {
     const { store } = req.ctx;
@@ -374,9 +406,9 @@ function farmRoutes(api) {
     if (req.params.action === 'acknowledge') patch = { status: 'Acknowledged', acknowledgedBy: req.user.name, acknowledgedAt: now };
     else if (req.params.action === 'resolve') patch = { status: 'Resolved', resolvedBy: req.user.name, resolvedAt: now, resolution: str(req.body.note, 500) };
     else if (req.params.action === 'assign') {
-      const user = isId(req.body.userId) && await User.findOne({ _id: req.body.userId, tenantId: req.tenant._id, active: true });
+      const user = isId(req.body.userId) && await User.findOne({ id: req.body.userId, tenantId: req.tenant.id, active: true });
       if (!user) throw new HttpError(400, 'Choose who should handle this alert.');
-      patch = { assignedTo: user.name, assignedToId: String(user._id), ...(alert.status === 'Open' && { status: 'Acknowledged', acknowledgedBy: req.user.name, acknowledgedAt: now }) };
+      patch = { assignedTo: user.name, assignedToId: user.id, ...(alert.status === 'Open' && { status: 'Acknowledged', acknowledgedBy: req.user.name, acknowledgedAt: now }) };
     } else throw new HttpError(404, 'Unknown action.');
     await store.patch('alerts', alert.id, patch);
     audit(req, `Alert: ${req.params.action}`, alert.message);

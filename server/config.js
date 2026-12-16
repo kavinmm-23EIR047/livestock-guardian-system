@@ -12,7 +12,7 @@ if (production) process.env.NODE_ENV = 'production';
 
 function secret(name, test, hint) {
   if (!env[name] || !test(env[name])) {
-    throw new Error(`${name} is missing or invalid (${hint}). Run "npm run setup" to create a .env file.`);
+    throw new Error(`${name} is missing or invalid (${hint}). Set it in .env, or in the Environment settings of your host.`);
   }
   return env[name];
 }
@@ -21,7 +21,8 @@ export const config = {
   production,
   port: Number(env.PORT) || 3000,
   appUrl: (env.APP_URL || `http://localhost:${Number(env.PORT) || 3000}`).replace(/\/$/, ''),
-  mongoUri: env.MONGODB_URI || 'mongodb://127.0.0.1:27017/livestock_guardian',
+  // Main database only. Customers' own Firebase projects are connected inside the app.
+  databaseUrl: secret('DATABASE_URL', (v) => /^postgres(ql)?:\/\//.test(v), 'postgresql://user:password@host:5432/database'),
   jwtSecret: secret('JWT_SECRET', (v) => v.length >= 32, 'at least 32 characters'),
   encryptionKey: Buffer.from(secret('ENCRYPTION_KEY', (v) => /^[0-9a-f]{64}$/i.test(v), '64 hex characters'), 'hex'),
   trustProxy: Number(env.TRUST_PROXY) || 0,

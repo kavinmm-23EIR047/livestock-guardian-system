@@ -1,6 +1,7 @@
 import { openContexts, evictIdleDemos, warmUp } from './tenancy.js';
 import { checkSilence, checkSchedules } from './alerts.js';
 import { flushStats } from './telemetry.js';
+import { purgeExpired } from './models.js';
 import { COLLECTIONS } from './stores/memory.js';
 import { addDays } from './util.js';
 
@@ -39,6 +40,7 @@ export function startJobs() {
     await evictIdleDemos();
   });
   every(12 * 3600e3, async () => {
+    await purgeExpired().catch((e) => console.error('[job purge]', e.message));
     await each('trim', trimWindows);
     await each('retention', (ctx) => ctx.store.pruneReadings(Date.now() - ctx.settings().retentionDays * 864e5));
   });

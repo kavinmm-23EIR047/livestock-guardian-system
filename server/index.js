@@ -4,7 +4,7 @@ import next from 'next';
 import cookie from 'cookie';
 import { Server } from 'socket.io';
 import { config, ROOT } from './config.js';
-import { connectMongo, User } from './models.js';
+import { connectDatabase, purgeExpired, User } from './models.js';
 import { createApp } from './app.js';
 import { authenticate, hashPassword, checkPassword } from './auth.js';
 import { setIo, warmUp, openContexts, closeContext } from './tenancy.js';
@@ -12,15 +12,16 @@ import { startJobs } from './jobs.js';
 
 async function ensureSuperadmin() {
   const { email, password } = config.superadmin;
-  if (!email || !password || await User.exists({ role: 'superadmin' })) return;
-  await User.create({ name: 'Platform administrator', email, role: 'superadmin', passwordHash: await hashPassword(checkPassword(password)) });
+  if (!email || !password || await User.count({ role: 'superadmin' })) return;
+  await User.create({ name: 'Platform administrator', email: email.trim().toLowerCase(), role: 'superadmin', passwordHash: await hashPassword(checkPassword(password)) });
   console.log(`Created platform administrator ${email}`);
 }
 
 try {
-  await connectMongo(config.mongoUri);
+  await connectDatabase(config.databaseUrl);
+  await purgeExpired();
 } catch (e) {
-  console.error(`Cannot connect to MongoDB (${e.message}). Start MongoDB or set MONGODB_URI in .env.`);
+  console.error(`Cannot connect to PostgreSQL (${e.message || e.code}). Check DATABASE_URL.`);
   process.exit(1);
 }
 await ensureSuperadmin();
@@ -40,7 +41,7 @@ io.use(async (socket, done) => {
     const auth = await authenticate(cookie.parse(socket.handshake.headers.cookie || '').lgs_session);
     if (!auth?.tenant) return done(new Error('unauthorised'));
     socket.data.sid = socket.handshake.headers.cookie;
-    socket.join(`tenant:${auth.tenant._id}`); // the only room a client can ever be in
+    socket.join(`tenant:${auth.tenant.id}`); // the only room a client can ever be in
     return done();
   } catch (e) { return done(e); }
 });
