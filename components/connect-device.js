@@ -56,13 +56,14 @@ const KINDS = {
 
 /** Every key belongs to its own entry, so a key for a new device never stops the ones already in use. */
 function KeyStep({ kind }) {
-  const { can, demo } = useSession();
+  const { can, demo, user } = useSession();
   const farms = useApi('/c/farms', { params: { limit: 1000 }, cols: ['farms'] });
   const gateways = useApi('/c/gateways', { params: { limit: 10000 }, cols: ['gateways'] });
   const [farmId, setFarmId] = useState('');
   const [key, setKey] = useState('');
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  if (demo && user?.showcase) return <p>{tr('New device keys are issued by your Livestock Guardian installer.')}</p>;
   if (demo) return <p>{tr('The demo farm does not accept real devices. Connect your own Firebase first.')}</p>;
   if (!can('devices', 'w')) return <p>{tr('Ask the farm owner or manager for a device key.')}</p>;
   if (key) return (

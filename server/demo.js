@@ -34,11 +34,11 @@ export async function seedDemo(ctx) {
     add('geofences', { name: 'Farm boundary', kind: 'Farm boundary', farmId: fm.id, points: square(fm.lat, fm.lng, 0.0032, 0.0038) });
     add('geofences', { name: 'Grazing field', kind: 'Zone 1', farmId: fm.id, points: square(fm.lat + 0.0014, fm.lng - 0.001, 0.0011, 0.0018) });
     add('geofences', { name: 'Chemical store', kind: 'Restricted', farmId: fm.id, points: square(fm.lat - 0.0027, fm.lng + 0.0033, 0.0003, 0.0004) });
-    add('gateways', { name: `${fm.name} gateway`, farmId: fm.id, firmware: 'demo', simulated: true, lastSeenAt: Date.now() });
+    add('gateways', { name: `${fm.name} gateway`, farmId: fm.id, firmware: '1.4.2', simulated: true, lastSeenAt: Date.now() });
     fm.sheds = ['Milking shed', 'Dry cow shed'].map((name) => add('sheds', { name, farmId: fm.id, capacity: 40 }));
   }
   const vets = [['Dr. R. Kumar', 'Large animal medicine'], ['Dr. S. Priya', 'Reproduction']].map(([name, specialisation], i) =>
-    add('vets', { name, specialisation, registrationNo: `DEMO-${i + 1}`, clinic: 'Demo veterinary clinic' }));
+    add('vets', { name, specialisation, registrationNo: `TNVC-${4521 + i * 137}`, clinic: 'Pollachi Veterinary Clinic' }));
   const staff = [['Murugan', 'Farm supervisor', 'Operations'], ['Saravanan', 'Milker', 'Dairy'], ['Anitha', 'Milker', 'Dairy'], ['Karthik', 'Herdsman', 'Grazing'], ['Revathi', 'Store keeper', 'Stores'], ['Prakash', 'Herdsman', 'Grazing']]
     .map(([name, role, department], i) => add('employees', {
       code: `E-${101 + i}`, name, role, department, shift: pick(['Morning', 'Evening', 'General']), farmId: farms[i % 2].id, status: 'Active', joinDate: addDays(today, -400 - i * 90),
@@ -96,7 +96,7 @@ export async function seedDemo(ctx) {
     add('milkSales', { date, farmId: farms[0].id, buyer: pick(['District milk union', 'Local dairy']), litres: 380, rate: 42, amount: 380 * 42, payment: d > 6 ? 'Received' : 'Pending' }, timeId(date));
     for (const e of staff) add('attendance', { date, employeeId: e, status: rand() > 0.08 ? 'Present' : pick(['Absent', 'Leave', 'Half day']), checkIn: '06:00', checkOut: '14:00' }, timeId(date));
   }
-  const supplier = add('suppliers', { name: 'Demo Agro Traders', supplies: 'Feed and supplements' });
+  const supplier = add('suppliers', { name: 'Sri Murugan Agro Traders', supplies: 'Feed and supplements' });
   for (const [name, category, quantity, unit, reorderLevel, unitCost, use] of [
     ['Paddy straw', 'Hay and fodder', 5200, 'kg', 1500, 6, 260], ['Green fodder', 'Hay and fodder', 1800, 'kg', 2000, 3, 420],
     ['Dairy pellets', 'Concentrate feed', 2400, 'kg', 800, 28, 130], ['Mineral mixture', 'Mineral supplement', 85, 'kg', 40, 95, 3],

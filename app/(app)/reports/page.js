@@ -17,14 +17,14 @@ const show = (key, v) => {
 };
 
 export default function Reports() {
-  const { farm, demo, can } = useSession();
+  const { farm, demo, can, user } = useSession();
   const [type, setType] = useState('farm');
   const [from, setFrom] = useState(() => daysAgo(29));
   const [to, setTo] = useState(todayLocal);
   const query = useApi(`/reports/${type}`, { params: { from, to, ...(farm && { farm }) }, enabled: Boolean(from && to), refetchInterval: false });
   const d = query.data;
   const title = `${REPORTS[type]} report`; // exports stay in English
-  const period = `${fmtDate(from)} to ${fmtDate(to)}${demo ? ' (demo data)' : ''}`;
+  const period = `${fmtDate(from)} to ${fmtDate(to)}${demo && !user?.showcase ? ' (demo data)' : ''}`;
   return (
     <>
       <PageHead title={tr('Reports and analytics')} note={tr('Reports use the farm chosen at the top of the page.')} />

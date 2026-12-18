@@ -30,10 +30,12 @@ export const config = {
   secureCookies: (env.APP_URL || '').startsWith('https://'),
   sessionDays: 7,
   superadmin: { email: env.SUPERADMIN_EMAIL, password: env.SUPERADMIN_PASSWORD },
-  // A shared login that opens the sample farm. Set DEMO_LOGIN=off to remove it.
+  // A ready-made customer login on the sample farm, for showing the product. Set DEMO_LOGIN=off to remove it.
   demo: env.DEMO_LOGIN === 'off' ? null : {
-    email: (env.DEMO_EMAIL || 'demo@livestock.local').trim().toLowerCase(),
-    password: env.DEMO_PASSWORD || 'demo12345',
+    email: (env.DEMO_EMAIL || 'ravi@greenvalleydairy.in').trim().toLowerCase(),
+    password: env.DEMO_PASSWORD || 'GreenValley@2026',
+    name: env.DEMO_NAME || 'Ravi Kumar',
+    farm: env.DEMO_FARM || 'Green Valley Dairy',
   },
   smtp: env.SMTP_HOST ? {
     host: env.SMTP_HOST, port: Number(env.SMTP_PORT) || 587, secure: Number(env.SMTP_PORT) === 465,

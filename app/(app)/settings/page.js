@@ -62,7 +62,7 @@ const CHANNELS = [
 ];
 
 function Notifications() {
-  const { can } = useSession();
+  const { can, user } = useSession();
   const query = useApi('/settings');
   const [save, busy] = useSave();
   const edit = can('settings', 'w');
@@ -76,7 +76,7 @@ function Notifications() {
     <Load query={query}>
       {(s) => (
         <Panel title={tr('Who gets alerts')}>
-          <p className="mb-4 text-soft">{tr('Alerts always appear on this website. Messages are also sent to the people below')}{s.demo ? tr(', except in the demo farm, which never sends messages') : ''}.</p>
+          <p className="mb-4 text-soft">{tr('Alerts always appear on this website. Messages are also sent to the people below')}{s.demo && !user?.showcase ? tr(', except in the demo farm, which never sends messages') : ''}.</p>
           <form onSubmit={submit} className="grid max-w-2xl gap-5">
             <Field label={tr('Send messages for')}>
               {(id) => <select id={id} name="minPriority" className="input" defaultValue={s.notify.minPriority} disabled={!edit}>{SCHEMA.alerts.fields[0].options.map((o) => <option key={o} value={o}>{priority(o)}</option>)}</select>}
@@ -120,7 +120,7 @@ function General() {
 }
 
 function Cloud() {
-  const { demo } = useSession();
+  const { demo, user } = useSession();
   const qc = useQueryClient();
   const router = useRouter();
   const query = useApi('/cloud');
@@ -133,6 +133,13 @@ function Cloud() {
     await qc.invalidateQueries({ queryKey: ['me'] });
     router.replace('/connect');
   };
+  if (demo && user?.showcase) {
+    return (
+      <Panel title={tr('Farm cloud')}>
+        <p>{tr('Your farm data is stored securely in the Livestock Guardian cloud.')}</p>
+      </Panel>
+    );
+  }
   if (demo) {
     return (
       <Panel title={tr('Farm cloud')}>

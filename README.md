@@ -40,7 +40,7 @@ The public homepage is at `/` and the dashboard is at `/dashboard`. The homepage
 
 Open the site, choose **Create account**, then either connect Firebase or open the demo farm. The demo uses simulated cattle and is labelled as a demo on every page.
 
-**Demo login:** on the login page choose **Try the demo farm**, or log in with `demo@livestock.local` / `demo12345`. It opens a sample farm with 60 simulated cattle. The account is created on start and its password is reset on every restart. Change it with `DEMO_EMAIL` and `DEMO_PASSWORD`, or remove it with `DEMO_LOGIN=off`.
+**Sample customer login:** `ravi@greenvalleydairy.in` / `GreenValley@2026` (Ravi Kumar, Green Valley Dairy). It opens a farm with 60 simulated cattle and shows no demo labels, for presenting the product. The account is created on start and its password is reset on every restart. Change it with `DEMO_EMAIL`, `DEMO_PASSWORD`, `DEMO_NAME` and `DEMO_FARM`, or remove it with `DEMO_LOGIN=off`.
 
 Keep `.env` private and back it up. If `ENCRYPTION_KEY` is lost, every customer has to connect Firebase again.
 

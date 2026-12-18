@@ -27,18 +27,24 @@ try {
 // The shared demo login. Reset on every start, so a visitor cannot lock others out of it.
 async function ensureDemoAccount() {
   if (!config.demo) return;
-  const { email, password } = config.demo;
+  const { email, password, name, farm } = config.demo;
+  // Remove the earlier "demo@livestock.local" sample account, replaced by this one.
+  const old = await User.findOne({ email: 'demo@livestock.local', role: 'owner' });
+  if (old && email !== old.email) {
+    const oldTenant = await Tenant.findOne({ id: old.tenantId });
+    if (oldTenant?.name === 'Demo Dairy Farm' && oldTenant.mode !== 'cloud') await Tenant.delete({ id: oldTenant.id });
+  }
   const passwordHash = await hashPassword(checkPassword(password));
   let user = await User.findOne({ email });
   if (!user) {
-    ({ user } = await createCustomer({ farmName: 'Demo Dairy Farm', name: 'Demo user', email, passwordHash }));
-    console.log(`Created demo login ${email}`);
+    ({ user } = await createCustomer({ farmName: farm, name, email, passwordHash }));
+    console.log(`Created sample customer login ${email}`);
   } else if (user.role !== 'owner' || !user.tenantId) {
     return console.warn(`Demo login skipped: ${email} is already used by another account.`);
   }
-  await User.update({ id: user.id }, { passwordHash, active: true, mustChangePassword: false });
+  await User.update({ id: user.id }, { name, passwordHash, active: true, mustChangePassword: false });
   const tenant = await Tenant.findOne({ id: user.tenantId });
-  if (tenant.mode !== 'cloud') await Tenant.update({ id: tenant.id }, { mode: 'demo', suspended: false });
+  if (tenant.mode !== 'cloud') await Tenant.update({ id: tenant.id }, { name: farm, mode: 'demo', suspended: false });
 }
 
 await ensureSuperadmin();

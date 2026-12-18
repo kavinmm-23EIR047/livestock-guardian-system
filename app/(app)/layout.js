@@ -184,7 +184,7 @@ export default function AppLayout({ children }) {
           {mode === 'cloud' && <span className="hidden whitespace-nowrap border-l border-line pl-3 text-[13px] 2xl:inline">{tr('Cloud:')}{' '}{user.tenant.projectId}</span>}
         </div>
       </header>
-      {demo && (
+      {demo && !user.showcase && (
         <div className="mx-4 mb-1 mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-2xl bg-tag px-5 py-2.5 text-navy md:mx-6">
           <p><strong className="font-semibold">{tr('Demo farm.')}</strong>{' '}{tr('Every animal, reading and record here is simulated, and changes are not kept.')}</p>
           {can('cloud') && <Link className="font-medium underline underline-offset-2" href="/connect">{tr('Connect your Firebase to start for real')}</Link>}
