@@ -53,6 +53,8 @@ function SessionProvider({ children }) {
     return {
       user, loading: isPending, error, farm, setFarm, setUser,
       demo: user?.tenant?.mode === 'demo',
+      // The sample customer login: shows the sample farm without demo or simulated labels.
+      showcase: Boolean(user?.showcase),
       can: (module, level) => Boolean(user) && can(user.role, module, level),
       logout: async () => {
         await api.post('/auth/logout').catch(() => {});

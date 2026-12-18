@@ -14,7 +14,7 @@ const READINGS = [['time', 'Time', 22], ['bodyTemp', 'Body temperature (°C)'], 
 
 /** Saves everything recorded about one animal as an Excel file, one sheet for each kind of record the user may see. */
 export function CowExcelButton({ animal }) {
-  const { can } = useSession();
+  const { can, showcase } = useSession();
   const { labelOf } = useLookups();
   const [run, busy] = useAction();
   const download = () => run(async () => {
@@ -24,7 +24,7 @@ export function CowExcelButton({ animal }) {
     const sheets = [{ sheet: 'Details', columns: [{ key: 'field', label: 'Field', width: 28 }, { key: 'value', label: 'Value', width: 40 }], rows: details }];
     if (can('monitoring')) {
       const rows = await api.get(`/animals/${animal.id}/history`, { params: { hours: 720 } });
-      sheets.push({ sheet: 'Health, last 30 days', columns: READINGS.map(([key, label, width]) => ({ key, label, width })), rows: rows.map((r) => ({ ...r, time: new Date(r.ts).toLocaleString('sv-SE').slice(0, 16), source: r.sim ? 'Simulated' : 'Collar' })) });
+      sheets.push({ sheet: 'Health, last 30 days', columns: READINGS.map(([key, label, width]) => ({ key, label, width })), rows: rows.map((r) => ({ ...r, time: new Date(r.ts).toLocaleString('sv-SE').slice(0, 16), source: r.sim && !showcase ? 'Simulated' : 'Collar' })) });
     }
     const lists = await Promise.all(RECORDS.filter(([name]) => can(SCHEMA[name].module)).map(async ([name, sheet]) => {
       const { rows } = await api.get(`/c/${name}`, { params: { animal: animal.id, limit: 10000 } });

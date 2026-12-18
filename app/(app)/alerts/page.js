@@ -33,7 +33,7 @@ function useWide() {
 }
 
 function AlertDetail({ alert, onClose, as: Frame }) {
-  const { can } = useSession();
+  const { can, showcase } = useSession();
   const { labelOf } = useLookups();
   const qc = useQueryClient();
   const [run, busy] = useAction();
@@ -61,7 +61,7 @@ function AlertDetail({ alert, onClose, as: Frame }) {
   return (
     <Frame title={tr(alert.type)} onClose={onClose}>
       <p className="text-[15px]">{trMessage(alert.message)}</p>
-      <div className="my-3 flex gap-2"><Badge>{alert.priority}</Badge><Badge>{alert.status}</Badge>{alert.simulated && <Badge>{tr('Simulated')}</Badge>}</div>
+      <div className="my-3 flex gap-2"><Badge>{alert.priority}</Badge><Badge>{alert.status}</Badge>{alert.simulated && !showcase && <Badge>{tr('Simulated')}</Badge>}</div>
       <dl className="grid grid-cols-[110px_1fr] gap-x-3 gap-y-2">{rows.map(([k, v]) => <div key={k} className="contents"><dt className="text-soft">{tr(k)}</dt><dd>{v}</dd></div>)}</dl>
       <div className="my-4 rounded-xl bg-field-pale p-3"><p className="font-semibold text-field-dark">{tr('Recommended action')}</p><p>{tr(alert.action)}</p></div>
       {act && (

@@ -67,7 +67,7 @@ function Health({ animal }) {
 
 function Profile({ animal }) {
   const { labelOf } = useLookups();
-  const { can } = useSession();
+  const { can, showcase } = useSession();
   const [editing, setEditing] = useState(false);
   const [tab, setTab] = useState('health');
   const [run] = useAction();
@@ -114,7 +114,7 @@ function Profile({ animal }) {
             {vital('Body temperature', s.last?.bodyTemp, '°C', t.bodyTempLow, t.bodyTempHigh)}
             {vital('Heart rate', s.last?.heartRate, 'BPM', t.heartRateLow, t.heartRateHigh)}
             <div><p className="text-sm text-soft">{tr('Node battery')}</p><p className="mt-1"><Battery value={s.last?.battery} /></p></div>
-            <div><p className="text-sm text-soft">{tr('Last contact')}</p><p className="mt-1">{ago(s.lastSeenAt)} <Badge>{s.online ? tr('Online') : tr('Offline')}</Badge> {s.last?.sim && <Badge>{tr('Simulated')}</Badge>}</p></div>
+            <div><p className="text-sm text-soft">{tr('Last contact')}</p><p className="mt-1">{ago(s.lastSeenAt)} <Badge>{s.online ? tr('Online') : tr('Offline')}</Badge> {s.last?.sim && !showcase && <Badge>{tr('Simulated')}</Badge>}</p></div>
           </div>
         )}
       </section>

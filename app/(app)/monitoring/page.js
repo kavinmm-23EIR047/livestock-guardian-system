@@ -12,7 +12,7 @@ import { tr } from '@/lib/i18n';
 const PER_PAGE = 100;
 
 export default function Monitoring() {
-  const { farm, can } = useSession();
+  const { farm, can, showcase } = useSession();
   const [show, setShow] = useState('all');
   const [q, setQ] = useState('');
   const [limit, setLimit] = useState(PER_PAGE);
@@ -62,7 +62,7 @@ export default function Monitoring() {
                             <td className="whitespace-nowrap">{r.ambientTemp !== undefined ? `${r.ambientTemp} °C${r.humidity !== undefined ? `, ${r.humidity}%` : ''}` : '-'}</td>
                             <td>{a.missing ? <Badge tone="bad">{tr('Missing')}</Badge> : s.outside ? <Badge tone="bad">{tr('Outside boundary')}</Badge> : s.fix ? s.zone || tr('Inside farm') : <span className="text-soft">{tr('No GPS yet')}</span>}</td>
                             <td><Battery value={r.battery} /></td>
-                            <td><Link2 online={s.online} /> {r.sim && <Badge>{tr('Simulated')}</Badge>}{s.faults && <p className="text-sm text-danger">{s.faults.join(', ')}</p>}</td>
+                            <td><Link2 online={s.online} /> {r.sim && !showcase && <Badge>{tr('Simulated')}</Badge>}{s.faults && <p className="text-sm text-danger">{s.faults.join(', ')}</p>}</td>
                             <td className="whitespace-nowrap text-soft"><span key={s.lastSeenAt} className="arrived rounded-full px-2 py-0.5">{ago(s.lastSeenAt)}</span></td>
                           </tr>
                         );

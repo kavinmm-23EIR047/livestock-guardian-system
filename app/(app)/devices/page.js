@@ -82,7 +82,7 @@ Content-Type: application/json
 const connection = (d, sim) => (d.lastSeenAt ? <span className="whitespace-nowrap"><Link2 online={d.online} /> {sim && <Badge>{tr('Simulated')}</Badge>}</span> : <span className="text-soft">{tr('Never connected')}</span>);
 
 export default function Devices() {
-  const { can, demo } = useSession();
+  const { can, demo, showcase } = useSession();
   const [keyFor, setKeyFor] = useState(null);
   const sensors = useApi('/c/sensors', { params: { limit: 10000 }, cols: ['sensors'] });
   const loose = (sensors.data?.rows || []).filter((s) => !s.animalId && s.lastSeenAt);
@@ -97,7 +97,7 @@ export default function Devices() {
       <Tabbed tabs={[
         ['sensors', 'Sensor nodes', () => (
           <Collection name="sensors" empty="Nodes appear here by themselves as soon as they are connected." extra={[
-            { label: 'Connection', render: (s) => connection(s, s.last?.sim) },
+            { label: 'Connection', render: (s) => connection(s, s.last?.sim && !showcase) },
             { label: 'Battery', render: (s) => <Battery value={s.last?.battery} /> },
             { label: 'Signal', render: (s) => (s.last?.rssi !== undefined ? <span className="whitespace-nowrap">{s.last.rssi}{' '}{tr('dBm')}</span> : '-') },
             { label: 'Last contact', render: (s) => <span className="whitespace-nowrap">{ago(s.lastSeenAt)}</span> },
@@ -107,7 +107,7 @@ export default function Devices() {
         ['gateways', 'Gateways and keys', () => (
           <Collection name="gateways" empty={<>{tr('Device keys of your gateway and Wi-Fi collars are listed here. Start with')}{' '}<Link className="link" href="/devices?tab=guide">{tr('Connect a device')}</Link>.</>}
             extra={[
-              { label: 'Connection', render: (g) => connection(g, g.simulated) },
+              { label: 'Connection', render: (g) => connection(g, g.simulated && !showcase) },
               { label: 'Last contact', render: (g) => <span className="whitespace-nowrap">{ago(g.lastSeenAt)}</span> },
               { label: 'Wi-Fi', render: (g) => (g.wifiRssi !== undefined ? `${g.wifiRssi} dBm` : '-') },
               { label: 'Waiting to send', render: (g) => fmtNumber(g.buffered || 0) },

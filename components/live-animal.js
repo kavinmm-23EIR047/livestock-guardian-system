@@ -21,7 +21,7 @@ export function Pulse({ bpm, online, bad, className = 'size-4' }) {
 }
 
 export function LiveAnimal({ animal, limits, link = true }) {
-  const { user } = useSession();
+  const { user, showcase } = useSession();
   const canvas = useRef(null), trace = useRef(null), scene = useRef(null), shown = useRef(animal.sensor.lastSeenAt);
   const collar = useRef(null), gateway = useRef(null), cloud = useRef(null);
   const [fresh, setFresh] = useState(false);
@@ -71,7 +71,7 @@ export function LiveAnimal({ animal, limits, link = true }) {
         <div className="flex flex-wrap items-center gap-2">
           <EarTag id={link ? animal.id : undefined}>{animal.tag}</EarTag>
           <span className="font-medium">{animal.name}</span>
-          <span className="ml-auto flex gap-1.5"><Badge>{online ? 'Online' : 'Offline'}</Badge>{last.sim && <Badge>Simulated</Badge>}</span>
+          <span className="ml-auto flex gap-1.5"><Badge>{online ? 'Online' : 'Offline'}</Badge>{last.sim && !showcase && <Badge>Simulated</Badge>}</span>
         </div>
         <div className="mt-5 flex items-center gap-3">
           <Pulse bpm={last.heartRate} online={online} bad={bad.heart} className="size-8" />
