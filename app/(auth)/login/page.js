@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
@@ -12,6 +12,16 @@ export default function Login() {
   const { setUser } = useSession();
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [demo, setDemo] = useState(false);
+  useEffect(() => { api.get('/auth/demo').then((d) => setDemo(d.enabled)).catch(() => {}); }, []);
+  const openDemo = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      setUser(await api.post('/auth/demo'));
+      router.replace('/dashboard');
+    } catch (err) { setError(err); setBusy(false); }
+  };
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true);
@@ -29,6 +39,12 @@ export default function Login() {
       <Field label={tr('Password')}>{(id) => <input id={id} name="password" type="password" className="input" autoComplete="current-password" required />}</Field>
       <ErrorNote error={error} />
       <button className="btn btn-go" disabled={busy}>{busy ? tr('Logging in') : tr('Log in')}</button>
+      {demo && (
+        <div className="grid gap-2 border-t pt-4">
+          <button type="button" className="btn" onClick={openDemo} disabled={busy}>{tr('Try the demo farm')}</button>
+          <p className="text-sm">{tr('Opens a sample farm with 60 simulated cattle. No sign-up needed.')}</p>
+        </div>
+      )}
       <p className="flex justify-between"><Link className="link" href="/register">{tr('Create a farm account')}</Link><Link className="link" href="/forgot">{tr('Forgot password')}</Link></p>
     </form>
   );

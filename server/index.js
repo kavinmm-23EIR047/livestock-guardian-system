@@ -4,9 +4,9 @@ import next from 'next';
 import cookie from 'cookie';
 import { Server } from 'socket.io';
 import { config, ROOT } from './config.js';
-import { connectDatabase, purgeExpired, User } from './models.js';
+import { connectDatabase, purgeExpired, User, Tenant } from './models.js';
 import { createApp } from './app.js';
-import { authenticate, hashPassword, checkPassword } from './auth.js';
+import { authenticate, hashPassword, checkPassword, createCustomer } from './auth.js';
 import { setIo, warmUp, openContexts, closeContext } from './tenancy.js';
 import { startJobs } from './jobs.js';
 
@@ -24,7 +24,25 @@ try {
   console.error(`Cannot connect to PostgreSQL (${e.message || e.code}). Check DATABASE_URL.`);
   process.exit(1);
 }
+// The shared demo login. Reset on every start, so a visitor cannot lock others out of it.
+async function ensureDemoAccount() {
+  if (!config.demo) return;
+  const { email, password } = config.demo;
+  const passwordHash = await hashPassword(checkPassword(password));
+  let user = await User.findOne({ email });
+  if (!user) {
+    ({ user } = await createCustomer({ farmName: 'Demo Dairy Farm', name: 'Demo user', email, passwordHash }));
+    console.log(`Created demo login ${email}`);
+  } else if (user.role !== 'owner' || !user.tenantId) {
+    return console.warn(`Demo login skipped: ${email} is already used by another account.`);
+  }
+  await User.update({ id: user.id }, { passwordHash, active: true, mustChangePassword: false });
+  const tenant = await Tenant.findOne({ id: user.tenantId });
+  if (tenant.mode !== 'cloud') await Tenant.update({ id: tenant.id }, { mode: 'demo', suspended: false });
+}
+
 await ensureSuperadmin();
+await ensureDemoAccount();
 
 const server = http.createServer();
 const web = next({ dev: !config.production, dir: ROOT, port: config.port, httpServer: server });

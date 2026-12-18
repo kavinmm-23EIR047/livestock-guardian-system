@@ -120,6 +120,16 @@ authRouter.post('/login', limiter, async (req, res) => {
   res.json(profile(user, tenant));
 });
 
+// One-click login to the shared demo farm, used by the button on the login page.
+authRouter.get('/demo', (req, res) => res.json({ enabled: Boolean(config.demo) }));
+authRouter.post('/demo', limiter, async (req, res) => {
+  const user = config.demo && await User.findOne({ email: config.demo.email, role: 'owner', active: true });
+  if (!user) throw new HttpError(404, 'The demo login is turned off.');
+  const tenant = await Tenant.findOne({ id: user.tenantId });
+  await startSession(req, res, user);
+  res.json(profile(user, tenant));
+});
+
 authRouter.post('/forgot', signupLimiter, async (req, res) => {
   const user = await User.findOne({ email: str(req.body.email).toLowerCase(), active: true });
   if (user) {
@@ -161,6 +171,7 @@ authRouter.patch('/me', requireAuth, async (req, res) => {
 });
 
 authRouter.post('/password', requireAuth, limiter, async (req, res) => {
+  if (req.user.email === config.demo?.email) throw new HttpError(403, 'The demo login password cannot be changed.');
   if (!(await bcrypt.compare(str(req.body.current, 200), req.user.passwordHash))) throw new HttpError(400, 'Your current password is incorrect.');
   await User.update({ id: req.user.id }, { passwordHash: await hashPassword(checkPassword(req.body.password)), mustChangePassword: false });
   await query('DELETE FROM sessions WHERE user_id = $1 AND id <> $2', [req.user.id, req.session.id]);

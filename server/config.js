@@ -30,6 +30,11 @@ export const config = {
   secureCookies: (env.APP_URL || '').startsWith('https://'),
   sessionDays: 7,
   superadmin: { email: env.SUPERADMIN_EMAIL, password: env.SUPERADMIN_PASSWORD },
+  // A shared login that opens the sample farm. Set DEMO_LOGIN=off to remove it.
+  demo: env.DEMO_LOGIN === 'off' ? null : {
+    email: (env.DEMO_EMAIL || 'demo@livestock.local').trim().toLowerCase(),
+    password: env.DEMO_PASSWORD || 'demo12345',
+  },
   smtp: env.SMTP_HOST ? {
     host: env.SMTP_HOST, port: Number(env.SMTP_PORT) || 587, secure: Number(env.SMTP_PORT) === 465,
     auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASS } : undefined,
